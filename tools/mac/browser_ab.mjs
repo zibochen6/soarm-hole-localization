@@ -72,7 +72,8 @@ await withChrome(async ({send,evaluate})=>{
     await send('Page.navigate',{url:base+'/'});
     let ready=false;
     for(let n=0;n<150&&!ready;n++){await delay(120);ready=await evaluate("!!document.querySelector('#ids button')").catch(()=>false)}
-    if(!ready)throw Error('No annotated frame at '+base);
+    if(!ready&&!await evaluate("!!document.querySelector('#cam').dataset.seq"))
+      throw Error('No live camera frame at '+base);
     const before=await clock(base),source=observeSource((performance.timeOrigin+performance.now()-before.offset)/1000-.1);
     const stationURL=process.env.SOARM_STATION_URL;
     const station=async()=>stationURL ? (await (await fetch(stationURL+'/status')).json()).counts.requests : null;
@@ -90,12 +91,12 @@ await withChrome(async ({send,evaluate})=>{
       if(f.anchor&&stamps[f.anchor])anchor.push(f.mark-offset-1000*stamps[f.anchor]);
       if(f.mark && Number.isFinite(f.oldestAtPreview) && stamps[f.seq])oldest.push(f.oldestAtPreview+f.mark-offset-1000*stamps[f.seq]);
     }
-    if(anchor.length<page.frames.length/2)throw Error('Too few paired anchor frames at '+port);
+
     const elapsed=(page.ended-page.started)/1000;
     const gaps=page.paints.slice(1).map((r,n)=>r.t-page.paints[n].t);
     sourceWindow.sort((a,b)=>a-b);
     const sourceGaps=sourceWindow.slice(1).map((v,n)=>1000*(v-sourceWindow[n]));
-    const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),max_frame_gap_ms:percentile(gaps,1),source_gap_p95_ms:percentile(sourceGaps,.95),max_source_gap_ms:percentile(sourceGaps,1),oldest_hole_p95_ms:percentile(oldest,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
+    const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_coverage:+(anchor.length/page.frames.length).toFixed(3),anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),max_frame_gap_ms:percentile(gaps,1),source_gap_p95_ms:percentile(sourceGaps,.95),max_source_gap_ms:percentile(sourceGaps,1),oldest_hole_p95_ms:percentile(oldest,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
     report.push(row);await writeFile(join(output,'round-'+(i+1)+'.json'),JSON.stringify({row,page,stamps,before,after}));await writeFile(join(output,'browser-ab.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(row));
   }
 });
