@@ -46,7 +46,7 @@ function samplePage(duration) {
       if(!d.seq)return;
       let row=seen.get(d.seq);
       if(!row){row={seq:d.seq,t:wall+performance.now(),blankFirst:!Number(d.points)};seen.set(d.seq,row);frames.push(row)}
-      if(!row.anchor && Number(d.points) && d.anchor && d.overlay===d.seq){row.anchor=d.anchor;row.mark=wall+performance.now()}
+      if(!row.anchor && Number(d.points) && d.anchor && d.overlay===d.seq){row.anchor=d.anchor;row.mark=wall+performance.now();row.oldestAtPreview=d.oldest===''?null:Number(d.oldest)}
     }
     const obs=new MutationObserver(commit);obs.observe(document.querySelector('#cam'),{attributes:true});
     const waitOriginal=waitForDetection,paintOriginal=paint;
@@ -84,12 +84,18 @@ await withChrome(async ({send,evaluate})=>{
     const stamps=await source,offset=(before.offset+after.offset)/2;
     if(page.visible!=='visible'||page.paints.length<2)throw Error('No visible animation frames');
     const sourceWindow=Object.values(stamps).filter(s=>s*1000+offset>=page.started && s*1000+offset<=page.ended);
-    const anchor=[], preview=[];
-    for(const f of page.frames){if(stamps[f.seq])preview.push(f.t-offset-1000*stamps[f.seq]);if(f.anchor&&stamps[f.anchor])anchor.push(f.mark-offset-1000*stamps[f.anchor])}
+    const anchor=[], preview=[], oldest=[];
+    for(const f of page.frames){
+      if(stamps[f.seq])preview.push(f.t-offset-1000*stamps[f.seq]);
+      if(f.anchor&&stamps[f.anchor])anchor.push(f.mark-offset-1000*stamps[f.anchor]);
+      if(f.mark && Number.isFinite(f.oldestAtPreview) && stamps[f.seq])oldest.push(f.oldestAtPreview+f.mark-offset-1000*stamps[f.seq]);
+    }
     if(anchor.length<page.frames.length/2)throw Error('Too few paired anchor frames at '+port);
     const elapsed=(page.ended-page.started)/1000;
     const gaps=page.paints.slice(1).map((r,n)=>r.t-page.paints[n].t);
-    const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
+    sourceWindow.sort((a,b)=>a-b);
+    const sourceGaps=sourceWindow.slice(1).map((v,n)=>1000*(v-sourceWindow[n]));
+    const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),max_frame_gap_ms:percentile(gaps,1),source_gap_p95_ms:percentile(sourceGaps,.95),max_source_gap_ms:percentile(sourceGaps,1),oldest_hole_p95_ms:percentile(oldest,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
     report.push(row);await writeFile(join(output,'round-'+(i+1)+'.json'),JSON.stringify({row,page,stamps,before,after}));await writeFile(join(output,'browser-ab.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(row));
   }
 });
