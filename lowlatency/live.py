@@ -217,14 +217,27 @@ class Live:
             with self.changed:
                 if not self.changed.wait_for(lambda:self.packet and self.packet[0]!=last,timeout=.4): continue
                 last, seq, stamp, jpeg, stream_id = self.packet
+                available = bool(self.anchors)
+            started = time.monotonic()
+            try:
+                gray = gray_preview(jpeg) if available else None
+            except ERRORS:
+                gray = None
+            # An independent measurement can finish while the JPEG is being decoded.
+            with self.changed:
+                if self.stream_id != stream_id:
+                    continue
                 anchor = next((a for a in reversed(self.anchors) if a.seq <= seq and 0 <= stamp-self.stamps.get(a.seq,a.stamp) <= .45), None)
                 key_stamp = self.stamps.get(anchor.seq) if anchor else None
                 generation = self.generation
-            started = time.monotonic(); side = 'U'; points = []; key = None
+            side = 'U'; points = []; key = None
             if anchor:
                 key = anchor.seq
                 try:
-                    points = anchor.output['points'] if key == seq else verified_transfer(anchor.gray, gray_preview(jpeg), anchor.output['points'])
+                    if key == seq:
+                        points = anchor.output['points']
+                    elif gray is not None:
+                        points = verified_transfer(anchor.gray, gray, anchor.output['points'])
                     if points: side=anchor.output['side']
                 except ERRORS: points=[]
             age = round(1000*(stamp-key_stamp),1) if key_stamp is not None else None

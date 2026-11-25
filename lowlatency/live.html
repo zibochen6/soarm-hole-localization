@@ -208,6 +208,15 @@ function waitForDetection(frame){
   wakePair={frame,finish};
  });
 }
+function nextPaint(signal){
+ return new Promise(resolve=>{
+  const id=requestAnimationFrame(finish);
+  function finish(){signal.removeEventListener('abort',cancel);resolve()}
+  function cancel(){cancelAnimationFrame(id);finish()}
+  signal.addEventListener('abort',cancel,{once:true});
+  if(signal.aborted)cancel();
+ });
+}
 function showPreview(image,frame){
  if(picture&&picture.stream!==frame.stream){references.clear();labelOffsets.clear();meta=null}
  previousImage?.close();previousImage=image;verificationPixels=null;
@@ -231,6 +240,8 @@ async function receive(kind,token,abort){
     try{
      const image=await createImageBitmap(frame.blob);
      if(active())await waitForDetection(frame);
+     // Two burst frames drawn in one refresh would only show the last one.
+     if(active())await nextPaint(abort);
      if(!active()){image.close();return}
      showPreview(image,frame);
     }catch{if(active()&&performance.now()-lastVideoAt>CAMERA_TIMEOUT_MS)disconnect()}
