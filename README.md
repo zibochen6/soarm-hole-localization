@@ -20,7 +20,7 @@ ssh seeed@192.168.3.166 '~/workspace/soarm-hole-v7-20261124/lowlatency/start.sh'
 
 ## 从源码副本启动
 
-需连接工位 Jetson，具备 NVIDIA Docker 运行时、基线清单中的锁定镜像、相机服务和现场数据。Git 只保存源码和校验值。六张参考图及标注来自 hole-v1，复核使用 v7 的照片、录像帧和结果。训练权重与 TensorRT 引擎保留在设备。具体路径、大小和 SHA-256 见 [资源清单](provenance/assets.json) 与 [原始启动参数](provenance/deployed-baseline.json)。
+需连接工位 Jetson，具备 NVIDIA Docker 运行时、基线清单中的锁定镜像、相机服务和现场数据。Git 只保存源码和校验值。六张参考图及标注来自 hole-v1，复核使用 v7 的照片、录像帧和结果。训练权重与 TensorRT 引擎保留在设备。发布时把此次验收的 `results.json` 放在数据根目录的 `releases/evidence/<完整提交号>/`。页面据此展示本次复核结果。具体路径、大小和 SHA-256 见 [资源清单](provenance/assets.json) 与 [原始启动参数](provenance/deployed-baseline.json)。
 
 在 Jetson 的克隆目录可使用独立端口验证。只在用完这个验证实例后执行最后一行。
 
@@ -32,7 +32,7 @@ python3 tools/review/smoke_live.py http://127.0.0.1:18841 --captures 1
 docker rm -f soarm-clone-check
 ```
 
-生产切换脚本在 `deploy/switch.sh`。给定已安装的 40 位提交号可启用该版本，传入 `baseline` 可恢复原容器。脚本核对服务身份和两张递增的真实相机帧后才更新 `releases/current`。启动失败会尝试恢复前一版。
+生产切换脚本在 `deploy/switch.sh`。给定已安装的 40 位提交号可启用该版本，传入 `baseline` 可恢复原容器。脚本核对提交号、推理后端、两张帧号递增的完整 JPEG 与至少一次独立定位后才更新 `releases/current`。启动失败会尝试恢复前一版。
 
 ## 重新验收
 
@@ -45,6 +45,8 @@ export SOARM_EVAL_OUTPUT="$(mktemp -d)"
 ./eval-jetson.sh lowlatency/evaluate_release.py join
 ./eval-jetson.sh lowlatency/occlusion.py
 ```
+
+要单独复核引擎精度，可在同一输出目录依次运行 `./eval-jetson.sh lowlatency/validate_backends.py --fp16` 和 `--fp32`。各次测量在同一帧上复用该引擎的预测。
 
 Mac 浏览器计时使用独立的 Chrome 配置和真实画布。先在 Jetson 运行 `python3 lowlatency/source_clock.py --serve 18834`，将此回环端口转发至 Mac 的 23884，并将同机的原版和候选实例分别转发至 23882、23883。以下命令交替采六轮。采样按共享 JPEG 收全的 Jetson 时间与画布比对，仅计入有准确源帧号的孔位。画面帧率按相邻浏览器刷新出现的不同帧计算。
 
@@ -66,5 +68,5 @@ SOARM_BENCH_OUTPUT="$(mktemp -d)" node tools/mac/browser_ab.mjs 23882 23883 2388
 
 迁移脚本接收单独的空输出目录。重建引擎时可用 `SOARM_ENGINE_OUTPUT` 指定临时目录，导出程序会清理临时权重别名。
 
-[架构沿革与性能归因](provenance/history.md)记录每次可核实的设计取舍、现有调用者和数据局限。[现场删除清单](provenance/cleanup.json)记录删除前的内容哈希及实际分配字节数。
+本次定位、浏览器和抓拍的实测见[验收报告](provenance/validation.md)。历史版本的设计取舍、调用者和卡顿来源见[架构沿革](provenance/history.md)。每项删除的哈希与磁盘占用见[现场清理清单](provenance/cleanup.json)。
 

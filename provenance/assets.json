@@ -3,7 +3,8 @@
   "roots": {
     "data": "workspace/soarm-hole-v7-20261124",
     "pilot": "workspace/soarm-screw-inspection/data-collection/pilots/hole-v1",
-    "v6": "workspace/soarm-hole-v6-20261124"
+    "v6": "workspace/soarm-hole-v6-20261124",
+    "original_photos": "workspace/soarm-screw-inspection/data-collection/photo-sessions/20261123-144541-f5bc8514"
   },
   "files": {
     "data": {
@@ -132,5 +133,11 @@
         "sha256": "d5b2ad8193c87422628bbe05886d97db1295e75e6dbac8bc5ae4167f4ad194d5"
       }
     }
+  },
+  "release_review": {
+    "path": "data/releases/evidence/<git-commit>/results.json",
+    "bytes": 2062954,
+    "sha256": "252d5f75cf2b2ff3fa447abd998f7f21e9b01a86406628ef7c3e4700f8e83fad",
+    "restore": "Run the frozen photos, candidate, join checks, or restore the validated file from the station. The hash identifies this particular run."
   }
 }
