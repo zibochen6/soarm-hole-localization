@@ -24,6 +24,13 @@ def inspect(base, captures):
         frames.append(int(headers['X-Camera-Seq']))
         version = int(headers['X-Hole-Frame'])
     assert all(b > a for a, b in zip(frames, frames[1:]))
+    if status.get('revision'):
+        assert status['backend'] == 'pose-fp32.engine' and status['preview_backend'] == 'pose.engine'
+        assert headers['X-SOARM-Preview-Engine'] == status['preview_backend']
+        updates = json.loads(get('/points?cursor=-1')[1])
+        next_update = json.loads(get('/points?cursor=' + str(updates['delivery']))[1])
+        assert next_update['delivery'] > updates['delivery']
+        assert json.loads(get('/points?after=-1')[1])['complete']
     assert b'results.json' in get('/compare')[1]
     results = json.loads(get('/results.json')[1])
     assert len(results['photos']) == 51 and len(results['video']) == 1069

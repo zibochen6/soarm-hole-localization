@@ -39,6 +39,8 @@ while time.monotonic()<end:
             status=json.load(r)
         if (status.get('revision') or 'baseline') != target or status['backend']!='pose-fp32.engine':
             raise ValueError('unexpected revision or backend')
+        if target != 'baseline' and status.get('preview_backend') != 'pose.engine':
+            raise ValueError('unexpected preview backend')
         with urlopen(base+'/video',timeout=3) as r:
             seq=int(r.headers['X-Camera-Seq'])
             if r.headers['X-SOARM-Hole-Model']=='v7-rt-fp32' and r.read(2)==b'\xff\xd8' and previous is not None and seq>previous:
