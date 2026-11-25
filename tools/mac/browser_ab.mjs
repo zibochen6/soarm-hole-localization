@@ -14,11 +14,16 @@ const output = process.env.SOARM_BENCH_OUTPUT || 'bench-output';
 const sourceURL = process.env.SOARM_CLOCK_URL || 'http://127.0.0.1:23884';
 await mkdir(output, {recursive:true});
 const percentile = (values, p) => values.length ? +[...values].sort((a,b)=>a-b)[Math.ceil(values.length*p)-1].toFixed(2) : null;
+async function readJSON(url) {
+  const response = await fetch(url, {signal:AbortSignal.timeout(5000)});
+  if (!response.ok) throw Error('HTTP ' + response.status + ' at ' + url);
+  return response.json();
+}
 async function clock(base) {
   const samples = [];
   for (let i=0; i<12; i++) {
     const start = performance.timeOrigin+performance.now();
-    const {monotonic} = await (await fetch(base+'/clock')).json();
+    const {monotonic} = await readJSON(base+'/clock');
     const finish = performance.timeOrigin+performance.now();
     samples.push({rtt:finish-start, offset:(start+finish)/2-monotonic*1000});
   }
@@ -77,17 +82,25 @@ await withChrome(async ({send,evaluate})=>{
     if(!ready&&!await evaluate("!!document.querySelector('#cam').dataset.seq"))
       throw Error('No live camera frame at '+base);
     await delay(warmSeconds*1000);
-    const warmed=await (await fetch(base+'/status')).json();
+    const warmed=await readJSON(base+'/status');
     if(!warmed.counts.native || !warmed.counts.refined)throw Error('Both model paths must run before a steady-state sample');
-    const before=await clock(base),source=observeSource((performance.timeOrigin+performance.now()-before.offset)/1000-.1);
+    const before=await clock(base);
+    const source=observeSource((performance.timeOrigin+performance.now()-before.offset)/1000-.1)
+      .then(stamps=>({stamps}), error=>({error}));
     const stationURL=process.env.SOARM_STATION_URL;
-    const station=async()=>stationURL ? (await (await fetch(stationURL+'/status')).json()).counts.requests : null;
+    const station=async()=>stationURL ? (await readJSON(stationURL+'/status')).counts.requests : null;
     const stationStart=await station();
-    const startStatus=await (await fetch(base+'/status')).json();
+    const startStatus=await readJSON(base+'/status');
     await delay(2200);
+    const startWall=Date.now();
     const page=await evaluate('('+samplePage.toString()+')('+seconds*1000+')');
-    const after=await clock(base), endStatus=await (await fetch(base+'/status')).json();
-    const stamps=await source,offset=(before.offset+after.offset)/2;
+    const wallElapsed=Date.now()-startWall;
+    if(wallElapsed>(seconds+6)*1000 || Math.abs(wallElapsed-(page.ended-page.started))>5000)
+      throw Error('Mac clock jumped or the browser suspended during the measurement');
+    const after=await clock(base), endStatus=await readJSON(base+'/status');
+    const observed=await source;
+    if(observed.error)throw observed.error;
+    const stamps=observed.stamps,offset=(before.offset+after.offset)/2;
     if(page.visible!=='visible'||page.paints.length<2)throw Error('No visible animation frames');
     const sourceWindow=Object.values(stamps).filter(s=>s*1000+offset>=page.started && s*1000+offset<=page.ended);
     const anchor=[], preview=[], oldest=[];
