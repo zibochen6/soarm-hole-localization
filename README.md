@@ -1,22 +1,20 @@
-# SOARM 孔位定位
+# SOARM 孔位定位 · v7 存档
 
-Jetson 从工位相机定位左侧 26 个、右侧 27 个孔。浏览器按相机帧号显示孔心，点孔号可突出标记。抓拍接口返回原分辨率 PNG 和同帧孔位，供复核与标注使用。
+**现场 18781 使用 v8。** 这里保存退役备查的 v7 源码、依赖和复现资料。v7 识别左侧 26 个、右侧 27 个孔，抓拍返回原分辨率 PNG 和同帧孔位。原图、录像、模型和 TensorRT 引擎单独保存在设备。实测分数和历史版本取舍见[验收](provenance/validation.md)与[架构沿革](provenance/history.md)。
 
-## 工位启动
+## 打开当前工位
 
-在 Mac 的本仓库目录执行以下命令。双击同一个文件也可打开实时页。
+Mac 上的 `open-live.command` 通过 Jetson 现场入口打开当前选用的版本。仅检查启动、端口和模型标识时用 `./open-live.command --check`。
 
 ```sh
 ./open-live.command
 ```
 
-Jetson 原有入口和端口保持可用。在 Mac 要仅核对服务可运行 `./open-live.command --check`。
+Jetson 的日常启动命令如下。18769 提供原图，18770 提供共享预览，18773 和 18780 保留历史对照。
 
 ```sh
 ssh seeed@192.168.3.166 '~/workspace/soarm-hole-v7-20261124/lowlatency/start.sh'
 ```
-
-相机原图与共享 JPEG 分别由 18769、18770 提供。18773 为 v6，18780 为 v7 的对照。18781 的 `/status` 返回模型、阶段耗时和帧计数，`/compare` 可逐帧查看同一输入的两版输出。18769 的实际启动目录名称含 `.soarm-trial-test`，仍是在线依赖。切换后，已经打开的旧页面仍能读取完整点位。刷新一次实时页会加载新的同帧更新和画布逻辑。
 
 ## 从源码副本启动
 
@@ -33,7 +31,7 @@ python3 tools/review/smoke_live.py http://127.0.0.1:18841 --captures 1
 docker rm -f soarm-clone-check
 ```
 
-生产切换脚本在 `deploy/switch.sh`。给定已安装的 40 位提交号可启用该版本，传入 `baseline` 可恢复原容器。脚本核对提交号、推理后端、两张帧号递增的完整 JPEG 与至少一次独立定位后才更新 `releases/current`。启动失败会尝试恢复前一版。
+历史切换工具和 v7 原容器入口保存在 `deploy/`。当前工位的发布选择由现场启动目录维护。复现本存档使用上面的独立端口，用完即停止。
 
 ## 重新验收
 

@@ -11,7 +11,7 @@ else revision=$(git -C "$code" rev-parse HEAD); fi
 # Serialize inspect/create across concurrent launchers without writing to the data tree.
 exec 8<"$data"
 flock -x 8
-port=${SOARM_PORT:-18781}
+port=${SOARM_PORT:-18841}
 name=${SOARM_CONTAINER:-soarm-hole-v7-opt-${revision:0:12}-$port}
 if docker container inspect "$name" >/dev/null 2>&1; then
   installed=$(docker inspect "$name" --format '{{index .Config.Labels "soarm.revision"}} {{index .Config.Labels "soarm.port"}}')
@@ -38,7 +38,7 @@ preview="$data/lowlatency/engine/pose.engine"
 [[ $(sha256sum "$preview" | cut -d' ' -f1) == 2ca81fef02b2cdb5500b3eefe847f506796ee12ad7515098b3b9e7b0975215da ]]
 expected=fcdaa6713c4932feab1686108b4438d1657f3eecd150810f6f70f8bfeb9d01ff
 [[ -r "$engine" && $(sha256sum "$engine" | cut -d' ' -f1) == "$expected" ]] || { echo "Unexpected FP32 engine: $engine" >&2; exit 1; }
-exec docker run -d --name "$name" --restart "${SOARM_RESTART:-unless-stopped}" --init --runtime=nvidia --network=host --cpus=4 --shm-size=256m \
+exec docker run -d --name "$name" --restart "${SOARM_RESTART:-no}" --init --runtime=nvidia --network=host --cpus=4 --shm-size=256m \
   --label "soarm.revision=$revision" --label "soarm.port=$port" --user "$(id -u):$(id -g)" \
   -e HOME=/tmp -e YOLO_CONFIG_DIR=/tmp/ultralytics -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 \
   -e SOARM_PILOT=/pilot -e SOARM_PREVIEW_ENGINE=/artifacts/engine/pose.engine -e SOARM_ENGINE=/artifacts/engine/pose-fp32.engine -e SOARM_REVIEW_RESULTS=/release-results.json \
