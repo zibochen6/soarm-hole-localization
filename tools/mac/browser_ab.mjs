@@ -22,10 +22,19 @@ async function clock(base) {
   }
   return samples.sort((a,b)=>a.rtt-b.rtt)[0];
 }
-async function observeSource() {
-  const response=await fetch(sourceURL+'/samples/'+(seconds+6),{signal:AbortSignal.timeout(1000*(seconds+18))});
-  if(!response.ok)throw Error('Source clock returned '+response.status);
-  return response.json();
+async function observeSource(start) {
+  const stamps={};
+  let cursor=start;
+  const until=performance.now()+(seconds+5)*1000;
+  while(performance.now()<until){
+    const response=await fetch(sourceURL+'/recent?since='+cursor,{signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error('Source clock returned '+response.status);
+    const rows=await response.json();
+    Object.assign(stamps,rows);
+    cursor=Math.max(cursor,...Object.values(rows));
+    await delay(800);
+  }
+  return stamps;
 }
 function samplePage(duration) {
   return new Promise(resolve=>{
@@ -64,7 +73,7 @@ await withChrome(async ({send,evaluate})=>{
     let ready=false;
     for(let n=0;n<150&&!ready;n++){await delay(120);ready=await evaluate("!!document.querySelector('#ids button')").catch(()=>false)}
     if(!ready)throw Error('No annotated frame at '+base);
-    const before=await clock(base),source=observeSource();
+    const before=await clock(base),source=observeSource((performance.timeOrigin+performance.now()-before.offset)/1000-.1);
     const stationURL=process.env.SOARM_STATION_URL;
     const station=async()=>stationURL ? (await (await fetch(stationURL+'/status')).json()).counts.requests : null;
     const stationStart=await station();

@@ -1,4 +1,6 @@
 """Build an Orin-specific TensorRT engine from the frozen pose weights; allow the original rectangular crops."""
+import errno
+import fcntl
 import hashlib
 import json
 import os
@@ -6,26 +8,38 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import tensorrt as trt
 from ultralytics import YOLO
 
 HERE = Path(__file__).resolve().parent
-folder = HERE / 'engine'
-folder.mkdir(exist_ok=True)
-source = HERE.parent / 'best.pt'
-lock = json.loads((HERE.parent / 'selection.json').read_text())
+data = Path(os.environ.get('SOARM_DATA_ROOT', HERE.parent))
+folder = Path(os.environ.get('SOARM_ENGINE_OUTPUT', data / 'lowlatency/engine'))
+folder.mkdir(parents=True, exist_ok=True)
+directory_fd = os.open(folder, os.O_RDONLY)
+fcntl.flock(directory_fd, fcntl.LOCK_EX)
+source = data / 'best.pt'
+lock = json.loads((data / 'selection.json').read_text())
 assert hashlib.sha256(source.read_bytes()).hexdigest() == lock['sha256']
-weight = folder / 'pose.pt'
-shutil.copyfile(source, weight)
-pose = YOLO(weight, task='pose')
-onnx = weight.with_suffix('.onnx')
+pose = YOLO(source, task='pose')
+onnx = folder / 'pose.onnx'
 if not onnx.exists():
-    # The CPU exporter hides CUDA for its process. The builder needs an independent CUDA context.
-    subprocess.run([sys.executable, '-c',
-        "from ultralytics import YOLO; import sys; YOLO(sys.argv[1],task='pose').export("
-        "format='onnx',device='cpu',imgsz=640,dynamic=True,simplify=False,opset=17)", str(weight)],check=True)
+    # The exporter chooses its output name from the .pt name. Isolate that alias
+    # and move the completed ONNX into place so an interrupted export can be retried.
+    with tempfile.TemporaryDirectory(dir=folder) as scratch:
+        weight = Path(scratch) / 'pose.pt'
+        try:
+            os.link(source, weight)
+        except OSError as error:
+            if error.errno not in (errno.EXDEV, errno.EPERM, errno.EROFS):
+                raise
+            shutil.copyfile(source, weight)
+        subprocess.run([sys.executable, '-c',
+            "from ultralytics import YOLO; import sys; YOLO(sys.argv[1],task='pose').export("
+            "format='onnx',device='cpu',imgsz=640,dynamic=True,simplify=False,opset=17)", str(weight)], check=True)
+        weight.with_suffix('.onnx').replace(onnx)
 log = trt.Logger(trt.Logger.WARNING)
 builder = trt.Builder(log)
 network = builder.create_network(1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH))

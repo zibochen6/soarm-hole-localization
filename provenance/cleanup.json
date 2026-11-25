@@ -56,5 +56,13 @@
     }
   ],
   "logical_bytes": 16808928,
-  "allocated_bytes": 16822272
+  "allocated_bytes": 16822272,
+  "directories": [
+    {
+      "path": "runtime/__pycache__",
+      "reason": "empty",
+      "allocated": 4096
+    }
+  ],
+  "total_allocated_bytes_including_empty_directory": 16826368
 }

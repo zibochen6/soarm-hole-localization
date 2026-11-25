@@ -1,9 +1,12 @@
 """Timestamp complete loopback preview packets using the Jetson's monotonic clock."""
+from collections import deque
 import argparse
 import json
 import struct
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, parse_qs
 from urllib.request import urlopen
 
 
@@ -20,15 +23,42 @@ def frames(seconds):
                 previous = seq
 
 
+class Window:
+    def __init__(self):
+        self.recent = deque(maxlen=2400)
+        self.condition = threading.Condition()
+        self.keep_alive = 0.
+
+    def since(self, stamp):
+        with self.condition:
+            self.keep_alive = time.monotonic() + 55
+            self.condition.notify_all()
+            return {seq: t for seq, t in self.recent if t > stamp}
+
+    def record(self):
+        while True:
+            with self.condition:
+                self.condition.wait_for(lambda: self.keep_alive > time.monotonic())
+            try:
+                for seq, stamp in frames(3600):
+                    with self.condition:
+                        if stamp >= self.keep_alive:
+                            break
+                        self.recent.append((seq, stamp))
+            except (OSError, EOFError, struct.error):
+                time.sleep(.1)
+
+
 class ClockHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        duration = self.path.removeprefix('/samples/')
-        if not self.path.startswith('/samples/') or not duration.isdecimal() or not 1 <= int(duration) <= 45:
-            return self.send_error(400)
+        uri = urlsplit(self.path)
+        if uri.path != '/recent':
+            return self.send_error(404)
         try:
-            body = json.dumps(dict(frames(int(duration)))).encode()
-        except (OSError, EOFError, struct.error) as error:
-            return self.send_error(503, str(error))
+            stamp = float(parse_qs(uri.query).get('since', ['0'])[0])
+        except ValueError:
+            return self.send_error(400)
+        body = json.dumps(self.server.window.since(stamp)).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))
@@ -45,6 +75,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.serve:
         with ThreadingHTTPServer(('127.0.0.1', args.serve), ClockHandler) as server:
+            server.window = Window()
+            threading.Thread(target=server.window.record, daemon=True).start()
             server.serve_forever()
     elif args.stream:
         for seq, stamp in frames(args.seconds):
