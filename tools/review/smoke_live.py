@@ -3,6 +3,7 @@ import argparse
 import json
 import struct
 import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -12,7 +13,23 @@ def inspect(base, captures):
         with urlopen(Request(base + path, method=method), timeout=15) as response:
             return response.headers, response.read()
 
-    status = json.loads(get('/status')[1])
+    # The normal launcher returns as soon as Docker starts. Wake the lazy camera
+    # worker and give a freshly created container time to load its first model.
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        try:
+            status = json.loads(get('/status')[1])
+            if status['counts']['native'] > 0:
+                break
+            get('/video')
+        except HTTPError as error:
+            if error.code not in (502, 503, 504):
+                raise
+        except (URLError, TimeoutError, ConnectionError):
+            pass
+        time.sleep(.25)
+    else:
+        raise TimeoutError(f'No independent camera inference at {base} within 60 seconds')
     model = 'v7-rt-fp32'
     headers, _ = get('/')
     assert headers['X-SOARM-Hole-Model'] == model
