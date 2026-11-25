@@ -98,7 +98,7 @@ def replay(model, mode):
             return holder[0]
         if mode=='candidate':
             stream=Live(model,source)
-            actions=(stream.infer_preview,stream.quick,stream.refine,stream.render)
+            actions=(stream.quick,stream.refine,stream.render)
         else:
             # Exercise the same anchor and flow threads as the live 18780 process.
             shadow_web.camera=source

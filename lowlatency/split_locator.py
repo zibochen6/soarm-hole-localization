@@ -99,18 +99,12 @@ class SplitLocator(GuardedPilot):
             return cached.prediction
         return self.run_pose(image, urgent=False)
 
-    def prepare(self, seq, stamp, native, *, continuous=False, planes=None, inference=None):
-        if planes is None:
-            small = cv2.resize(native, SIZE, interpolation=cv2.INTER_AREA) if native.shape[1] != SIZE[0] else native
-            gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-        else:
-            small, gray = planes
-        if inference is None:
-            started = time.monotonic()
-            prediction = self.run_pose(small, urgent=True)
-            pose_ms = 1000 * (time.monotonic() - started)
-        else:
-            prediction, pose_ms = inference
+    def prepare(self, seq, stamp, native, *, continuous=False):
+        small = cv2.resize(native, SIZE, interpolation=cv2.INTER_AREA) if native.shape[1] != SIZE[0] else native
+        gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+        started = time.monotonic()
+        prediction = self.run_pose(small, urgent=True)
+        pose_ms = 1000 * (time.monotonic() - started)
         boxes, raw = observe(prediction, self.slots)
         # The first pass only measures the pixels around actual model slots. Board searches
         # and reference feature matching run in refine(), where they cannot hold up a new anchor.

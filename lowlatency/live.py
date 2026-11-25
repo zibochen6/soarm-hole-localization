@@ -2,6 +2,7 @@
 import json
 import os
 import struct
+import sys
 import threading
 import time
 import uuid
@@ -54,12 +55,15 @@ def preview_transfer(anchor, jpeg, probe):
 
 class Live:
     def __init__(self, model, camera_source=camera):
+        # The JPEG/overlay worker shares the interpreter with Python geometry checks.
+        # Bound its wait for the GIL below the shortest recorded camera burst interval.
+        sys.setswitchinterval(min(sys.getswitchinterval(), .001))
         self.model = model
         self.camera_source = camera_source
         self.changed = threading.Condition()
         self.stop = threading.Event()
         self.stream_id = uuid.uuid4().hex
-        self.packet = self.overlay = self.compatible = self.prediction = None
+        self.packet = self.overlay = self.compatible = None
         self.anchors = deque(maxlen=12)
         self.stamps = {}
         self.last_request = 0.
@@ -104,7 +108,7 @@ class Live:
         with self.changed:
             if self.packet and (seq < self.packet[1] or now-self.packet[2] > 1):
                 self.reset_scene(); self.view = 'U'; self.stamps.clear(); self.stream_id = uuid.uuid4().hex
-                self.overlay = self.compatible = self.prediction = None
+                self.overlay = self.compatible = None
             if self.packet and seq == self.packet[1]: return
             self.version += 1
             self.packet = (self.version, seq, now, jpeg, self.stream_id)
@@ -113,58 +117,30 @@ class Live:
             self.counts['video'] += 1
             self.changed.notify_all()
 
-    def infer_preview(self):
-        # One in-flight GPU job and one handoff. Slow clients never create a frame queue.
+    def quick(self):
         last = None
+        last_stream = None
         while not self.stop.is_set():
             if not self.awake():
                 self.stop.wait(.06)
                 continue
             try:
                 with self.changed:
-                    def ready():
-                        return (self.packet is not None and self.packet[0] != last
-                                and self.prediction is None)
-                    if not self.changed.wait_for(ready, timeout=.25):
+                    if not self.changed.wait_for(lambda: self.packet and self.packet[0] != last, timeout=.3):
                         continue
                     last, seq, stamp, jpeg, stream_id = self.packet
-                started = time.monotonic()
+                start = time.monotonic()
                 image = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
                 if image is None:
                     continue
-                small = cv2.resize(image, SIZE, interpolation=cv2.INTER_AREA) if image.shape[1] != SIZE[0] else image
-                gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
                 acquired = time.monotonic()
-                prediction = self.model.run_pose(small, urgent=True)
-                pose_ms = 1000 * (time.monotonic() - acquired)
-                with self.changed:
-                    if stream_id == self.stream_id:
-                        self.prediction = (seq, stamp, stream_id, image, small, gray, prediction,
-                                           started, acquired, pose_ms, jpeg)
-                        self.changed.notify_all()
-                del image, small, gray, prediction
-            except ERRORS as error:
-                print('pose', str(error)[:120], flush=True)
-                self.stop.wait(.12)
-
-    def quick(self):
-        last_stream = None
-        while not self.stop.is_set():
-            try:
-                with self.changed:
-                    if not self.changed.wait_for(lambda: self.prediction is not None, timeout=.25):
-                        continue
-                    seq, stamp, stream_id, image, small, gray, prediction, start, acquired, pose_ms, jpeg = self.prediction
-                    self.prediction = None
-                    self.changed.notify_all()
-                if last_stream != stream_id:
+                if stream_id != last_stream:
                     self.model.pixel_reference = None
                     last_stream = stream_id
-                work = self.model.prepare(seq, stamp, image, continuous=True, planes=(small,gray),
-                                          inference=(prediction,pose_ms))
-                quick, missing = work.quick, work.missing
+                work = self.model.prepare(seq, stamp, image, continuous=True)
+                quick, missing, pose_ms = work.quick, work.missing, work.pose_ms
                 quick.probe = jpeg_probe(jpeg)
-                del work, image, small, gray, prediction
+                del work, image
                 with self.changed:
                     if stream_id != self.stream_id: continue
                     side = quick.output['side']
@@ -336,6 +312,6 @@ if __name__=='__main__':
     server = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('SOARM_PORT','18781'))),Handler)
     server.stream=stream
     server.model_version={'pose.engine':'v7-rt-fp16','pose-fp32.engine':'v7-rt-fp32'}.get(model.backend,'v7-rt-pytorch')
-    for fn in (stream.read, stream.infer_preview, stream.quick, stream.refine, stream.render): threading.Thread(target=fn,daemon=True).start()
+    for fn in (stream.read, stream.quick, stream.refine, stream.render): threading.Thread(target=fn,daemon=True).start()
     try: server.serve_forever()
     finally: stream.stop.set(); server.server_close()
