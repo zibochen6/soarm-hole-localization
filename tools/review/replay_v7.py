@@ -14,16 +14,17 @@ CLIPS={"static":"左面停稳 · 线缆贴孔","stance":"左面停稳 · 斜视"
 RAW=V6/"recordings"
 
 
-def clips():
+def clips(*, encoded=False):
     previous=load_replay()
     for key,label in CLIPS.items():
-        yield key,label,archived(key),previous[key]
+        yield key,label,archived(key, encoded=encoded),previous[key]
     for p in sorted((ROOT/"field").glob("*/*/clip.json")):
         meta=load(p)
         if meta["role"]=="train" or meta["session"]=="20261124-145558-6b1d9849":continue
         def frames(path=p,m=meta):
             for row in m["frames"]:
-                yield row["seq"],row["time_s"],cv2.imread(str(path.parent/row["file"]))
+                source = path.parent / row["file"]
+                yield row["seq"], row["time_s"], source.read_bytes() if encoded else cv2.imread(str(source))
         label=("右面停稳 · 原图复拍" if meta["session"]=="20261124-151655-f0e1c804" else f'{meta["side"]} · {meta["mode"]}')
         yield meta["clip"],label,frames(),meta
 
@@ -33,7 +34,7 @@ def load_replay():
     return {s["id"]:s for s in json.loads(txt.split("=",1)[1].strip().rstrip(";"))}
 
 
-def archived(key):
+def archived(key, *, encoded=False):
     if key in ("left","right"):
         times=load(RAW/"motion-time.json")[key];side=key[0].upper()
         cap=cv2.VideoCapture(str(next(RAW.glob(side+"-*.mkv"))))
@@ -46,7 +47,8 @@ def archived(key):
     with zipfile.ZipFile(RAW/(key+"-acceptance.zip")) as z:
         rows=json.loads(z.read("frames.json"))
         for r in rows:
-            im=cv2.imdecode(np.frombuffer(z.read(r["file"]),np.uint8),cv2.IMREAD_COLOR)
+            source = z.read(r["file"])
+            im = source if encoded else cv2.imdecode(np.frombuffer(source,np.uint8),cv2.IMREAD_COLOR)
             yield str(r["seq"]),r["monotonic"]-rows[0]["monotonic"],im
 
 

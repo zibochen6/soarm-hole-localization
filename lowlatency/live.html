@@ -250,17 +250,17 @@ async function receive(kind,token,abort){
  }
  while(active()){
   try{
-   const res=await fetch('/'+kind+'?after='+after,{cache:'no-store',signal:AbortSignal.any([abort,AbortSignal.timeout(2400)])});
+   const res=await fetch('/'+kind+(kind==='points'?'?cursor=':'?after=')+after,{cache:'no-store',signal:AbortSignal.any([abort,AbortSignal.timeout(2400)])});
    if(!res.ok)throw Error('camera');
    if(kind==='video'){
     const blob=await res.blob();if(!active())return;
     after=Number(res.headers.get('X-Hole-Frame'));
     queued={seq:res.headers.get('X-Camera-Seq'),stream:res.headers.get('X-Stream-ID'),version:after,
-            model:res.headers.get('X-SOARM-Hole-Model')||'',arrival:res.headers.get('X-Preview-Mono')||'',blob};
+            model:res.headers.get('X-SOARM-Preview-Engine')==='pose.engine'?'预览 FP16 · 复检 FP32':res.headers.get('X-SOARM-Hole-Model')||'',arrival:res.headers.get('X-Preview-Mono')||'',blob};
     void drawNewest();
    }else{
     const data=await res.json();if(!active())return;
-    after=data.version;detections.set(data.version,data);
+    after=data.delivery??data.version;detections.set(data.version,data);
     if(detections.size>6)detections.delete(detections.keys().next().value);
     if(wakePair&&exactDetection(wakePair.frame))wakePair.finish();
     if(picture&&exactDetection(picture)===data&&performance.now()-lastVideoAt<100)drawConfirmedHoles(data);

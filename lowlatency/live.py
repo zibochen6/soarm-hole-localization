@@ -15,7 +15,7 @@ from urllib.request import urlopen
 
 import cv2
 import numpy as np
-from split_locator import ROOT, SIZE, SplitLocator, Observation, combine, verified_transfer, stationary_centers
+from split_locator import ROOT, SIZE, SplitLocator, Observation, combine, verified_transfer
 from capture import camera
 from live_web import Handler as ExistingHandler, SOURCE
 from continuity import BoardContinuity
@@ -31,28 +31,6 @@ def gray_preview(jpeg):
     return cv2.resize(gray, SIZE, interpolation=cv2.INTER_AREA)
 
 
-def jpeg_probe(jpeg):
-    return cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_REDUCED_GRAYSCALE_2)
-
-
-def preview_transfer(anchor, jpeg, probe):
-    points = anchor.output['points']
-    if not points:
-        return []
-    if (anchor.probe is None or probe is None or probe.shape != anchor.probe.shape
-            or probe.shape[0] * SIZE[0] != probe.shape[1] * SIZE[1]):
-        return verified_transfer(anchor.gray, gray_preview(jpeg), points)
-    # A static shortcut needs the same JPEG luma scale, a distinct dark texture and
-    # near-identical pixels. Every other point receives the original full-resolution check.
-    stable = stationary_centers(anchor.probe, probe, points, scale=probe.shape[1]/SIZE[0], strict=True)
-    fixed = [point for point, ok in zip(points, stable) if ok]
-    if len(fixed) == len(points):
-        return fixed
-    moving = [point for point, ok in zip(points, stable) if not ok]
-    fixed.extend(verified_transfer(anchor.gray, gray_preview(jpeg), moving))
-    return sorted(fixed, key=lambda point: point['id'])
-
-
 class Live:
     def __init__(self, model, camera_source=camera):
         # The JPEG/overlay worker shares the interpreter with Python geometry checks.
@@ -63,11 +41,11 @@ class Live:
         self.changed = threading.Condition()
         self.stop = threading.Event()
         self.stream_id = uuid.uuid4().hex
-        self.packet = self.overlay = self.compatible = None
+        self.packet = self.overlay = self.compatible = self.progress = None
         self.anchors = deque(maxlen=12)
         self.stamps = {}
         self.last_request = 0.
-        self.version = 0
+        self.version = self.delivery = 0
         self.refined = self.pending = None
         self.refining = False
         self.view = 'U'
@@ -83,7 +61,7 @@ class Live:
     def reset_scene(self):
         # Called inside changed, also when the camera counter restarts.
         self.generation += 1
-        self.pending = self.refined = None
+        self.pending = self.refined = self.progress = None
         self.anchors.clear()
         self.last_search = None
         self.last_ref = -1e9
@@ -139,7 +117,6 @@ class Live:
                     last_stream = stream_id
                 work = self.model.prepare(seq, stamp, image, continuous=True)
                 quick, missing, pose_ms = work.quick, work.missing, work.pose_ms
-                quick.probe = jpeg_probe(jpeg)
                 del work, image
                 with self.changed:
                     if stream_id != self.stream_id: continue
@@ -214,43 +191,59 @@ class Live:
         last = -1
         while not self.stop.is_set():
             with self.changed:
-                if not self.changed.wait_for(lambda:self.packet and self.packet[0]!=last,timeout=.4): continue
-                last, seq, stamp, jpeg, stream_id = self.packet
+                if not self.changed.wait_for(lambda: self.packet and self.packet[0] != last, timeout=.4):
+                    continue
+                packet = self.packet
+                last, seq, stamp, jpeg, stream_id = packet
                 available = bool(self.anchors)
             started = time.monotonic()
             try:
-                probe = jpeg_probe(jpeg) if available else None
+                gray = gray_preview(jpeg) if available else None
             except ERRORS:
-                probe = None
-            # An independent measurement can finish while the JPEG is being decoded.
+                gray = None
             with self.changed:
                 if self.stream_id != stream_id:
                     continue
-                anchor = next((a for a in reversed(self.anchors) if a.seq <= seq and 0 <= stamp-self.stamps.get(a.seq,a.stamp) <= .45), None)
-                key_stamp = self.stamps.get(anchor.seq) if anchor else None
                 generation = self.generation
-            side = 'U'; points = []; key = None
+                anchor = next((a for a in reversed(self.anchors) if a.seq <= seq
+                               and 0 <= stamp-self.stamps.get(a.seq, a.stamp) <= .45), None)
+            def emit(points, complete):
+                self.publish_points(packet, generation, anchor, points, complete, started)
+            points = []
             if anchor:
-                key = anchor.seq
                 try:
-                    if key == seq:
+                    if anchor.seq == seq:
                         points = anchor.output['points']
-                    else:
-                        points = preview_transfer(anchor, jpeg, probe)
-                    if points: side=anchor.output['side']
-                except ERRORS: points=[]
-            age = round(1000*(stamp-key_stamp),1) if key_stamp is not None else None
-            with self.changed:
-                if self.stream_id != stream_id or self.generation != generation: continue
-                data = dict(seq=str(seq), keyframe=str(key) if key is not None else None, side=side, points=points,
-                            stream=stream_id, version=last, width=450, height=800, anchor_age_ms=age)
-                origin_stamps = [self.stamps.get(p.get('origin_seq',key)) for p in points]
-                data['oldest_confirmation_ms'] = (round(1000*(stamp-min(origin_stamps)),1)
-                      if origin_stamps and all(t is not None for t in origin_stamps) else None)
-                self.overlay = (last, stamp, data)
-                self.compatible = (last, stamp, json.dumps(data,separators=(',',':')), jpeg)
-                self.timings['render_ms'].append(1000*(time.monotonic()-started)); self.counts['shown'] += 1
-                self.changed.notify_all()
+                    elif gray is not None:
+                        points = verified_transfer(anchor.gray, gray, anchor.output['points'],
+                                                   on_stable=lambda verified: emit(verified, False))
+                except ERRORS:
+                    points = []
+            emit(points, True)
+
+    def publish_points(self, packet, generation, anchor, points, complete, started):
+        version, seq, stamp, jpeg, stream_id = packet
+        with self.changed:
+            if self.stream_id != stream_id or self.generation != generation:
+                return
+            key = anchor.seq if anchor is not None else None
+            origins = [self.stamps.get(p.get('origin_seq', key)) for p in points]
+            key_stamp = self.stamps.get(key)
+            self.delivery += 1
+            data = dict(seq=str(seq), version=version, stream=stream_id, width=450, height=800,
+                        keyframe=str(key) if key is not None else None,
+                        side=anchor.output['side'] if points else 'U', points=list(points),
+                        delivery=self.delivery, complete=complete,
+                        anchor_age_ms=round(1000*(stamp-key_stamp),1) if key_stamp is not None else None,
+                        oldest_confirmation_ms=round(1000*(stamp-min(origins)),1)
+                        if origins and all(t is not None for t in origins) else None)
+            self.progress = (self.delivery, stamp, data)
+            if complete:
+                self.overlay = (version, stamp, data)
+                self.compatible = (version, stamp, json.dumps(data,separators=(',',':')), jpeg)
+                self.timings['render_ms'].append(1000*(time.monotonic()-started))
+                self.counts['shown'] += 1
+            self.changed.notify_all()
 
     def latest(self, field, previous):
         with self.changed:
@@ -281,13 +274,15 @@ class Live:
 class Handler(ExistingHandler):
     def do_GET(self):
         url = urlsplit(self.path); stream = self.server.stream
-        prev = url.query.removeprefix('after='); previous = int(prev) if prev.isdecimal() and len(prev)<17 else -1
+        incremental = url.path == '/points' and url.query.startswith('cursor=')
+        prev = url.query.removeprefix('cursor=' if incremental else 'after='); previous = int(prev) if prev.isdecimal() and len(prev)<17 else -1
         if url.path in ('/video','/points'):
-            item = stream.latest('packet' if url.path=='/video' else 'overlay', previous)
+            field = 'packet' if url.path=='/video' else ('progress' if incremental else 'overlay')
+            item = stream.latest(field, previous)
             if item is None: return self.send_error(503,'Waiting for camera')
             if url.path == '/video':
                 version, seq, arrival, jpeg, sid = item
-                return self.image_response('image/jpeg',jpeg,{'X-Hole-Frame':str(version),'X-Camera-Seq':str(seq),'X-Stream-ID':sid,'X-Preview-Mono':str(arrival)})
+                return self.image_response('image/jpeg',jpeg,{'X-Hole-Frame':str(version),'X-Camera-Seq':str(seq),'X-Stream-ID':sid,'X-Preview-Mono':str(arrival),'X-SOARM-Preview-Engine':stream.model.preview_backend})
             return self.image_response('application/json',json.dumps(item[2],separators=(',',':')).encode(),{})
         if url.path == '/clock': return self.image_response('application/json',json.dumps(dict(monotonic=time.monotonic())).encode(),{})
         if url.path == '/status': return self.image_response('application/json',json.dumps(stream.status()).encode(),{})

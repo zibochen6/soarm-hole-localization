@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import resource
 import statistics
 import threading
 import time
@@ -39,7 +40,8 @@ def photos(model):
     measured=[]
     sets={tag:[] for tag in ('baseline','first','refined')}
     bundle=[]
-    for r,old in zip(rows,archived):
+    assert len(rows) == len(archived) == 51
+    for r,old in zip(rows,archived,strict=True):
         assert r['number']==old['number']
         cv2.setRNGSeed(41)
         native=ev.photo(r)
@@ -71,7 +73,8 @@ def replay(model, mode):
     for row in ev.load(ROOT/'review/replay.json'):archive[row['scene']].append(row)
     result=[]
     completed=set()
-    for scene,title,frames,_ in clips():
+    performance=[]
+    for scene,title,frames,_ in clips(encoded=True):
         # Operators can collect new clips while a frozen release is being scored.
         if scene not in archive:
             continue
@@ -82,11 +85,15 @@ def replay(model, mode):
         # Encode each unique archived input before the timed portion to preserve recorded frame intervals.
         # Small archived frames already encode the historic capture resolution.
         inputs=[]
-        for (seq,stamp,native),r in zip(frames,records,strict=True):
+        for (seq,stamp,frame),r in zip(frames,records,strict=True):
             assert str(seq)==str(r['seq'])
+            if isinstance(frame, bytes):
+                original = frame
+                native = cv2.imdecode(np.frombuffer(frame, np.uint8), cv2.IMREAD_COLOR)
+            else:
+                native = frame
+                original = cv2.imencode('.png', native, [cv2.IMWRITE_PNG_COMPRESSION, 1])[1].tobytes()
             if native is None:raise ValueError((scene,seq))
-            # Keep only a JPEG copy of full-resolution field frames in RAM. Decode before presentation.
-            original=cv2.imencode('.png',native,[cv2.IMWRITE_PNG_COMPRESSION,1])[1] if native.shape[1]>720 else native
             small=cv2.resize(native,(720,1280),interpolation=cv2.INTER_AREA) if native.shape[1]>720 else native
             jpeg=cv2.imencode('.jpg',small,[cv2.IMWRITE_JPEG_QUALITY,89])[1].tobytes()
             inputs.append((int(seq),stamp,original,jpeg))
@@ -95,10 +102,18 @@ def replay(model, mode):
         def source():
             while holder[0] is None and not end.is_set():end.wait(.004)
             if holder[0] is None:raise EOFError()
-            return holder[0]
+            # Model the real station: preview already comes as JPEG and only a request
+            # for native verification pays to materialize the exact original pixels.
+            seq, original = holder[0]
+            image = cv2.imdecode(np.frombuffer(original, np.uint8), cv2.IMREAD_COLOR)
+            if image is None:
+                raise ValueError(f'Invalid native replay frame {seq}')
+            return seq, image
         if mode=='candidate':
             stream=Live(model,source)
             actions=(stream.quick,stream.refine,stream.render)
+            if hasattr(stream, 'infer_preview'):
+                actions=(stream.infer_preview,*actions)
         else:
             # Exercise the same anchor and flow threads as the live 18780 process.
             shadow_web.camera=source
@@ -108,10 +123,15 @@ def replay(model, mode):
         def collect():
             last=-1
             while not end.is_set():
-                v=stream.frame(last)
-                if v is None:continue
-                last,_,payload,_=v
-                out=json.loads(payload)
+                if hasattr(stream, 'progress'):
+                    update=stream.latest('progress', last)
+                    if update is None:continue
+                    last,_,out=update
+                else:
+                    v=stream.frame(last)
+                    if v is None:continue
+                    last,_,payload,_=v
+                    out=json.loads(payload)
                 with stream.changed:
                     # The split page rejects late overlays for videos it has already passed.
                     if mode=='candidate' and stream.packet and stream.packet[1]!=int(out['seq']):continue
@@ -119,12 +139,11 @@ def replay(model, mode):
         threads=[threading.Thread(target=action,daemon=True) for action in (*actions,collect)]
         for th in threads:th.start()
         start=time.monotonic()
-        for idx,(seq,stamp,img,jpeg) in enumerate(inputs):
-            native=cv2.imdecode(img,cv2.IMREAD_COLOR) if img.ndim==1 else img
+        for seq,stamp,original,jpeg in inputs:
             target=start+stamp-inputs[0][1]
             if target>time.monotonic():end.wait(target-time.monotonic())
             with stream.changed:
-                holder[0]=(seq,native);stream.last_request=time.monotonic()
+                holder[0]=(seq,original);stream.last_request=time.monotonic()
                 if mode=='candidate':stream.publish(seq,jpeg)
                 else:
                     stream.version+=1;stream.packet=(stream.version,seq,time.monotonic(),jpeg);stream.changed.notify_all()
@@ -134,12 +153,18 @@ def replay(model, mode):
         with stream.changed:stream.changed.notify_all()
         for th in threads:th.join(5)
         assert not any(t.is_alive() for t in threads)
+        if mode == 'candidate':
+            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            status = stream.status()
+            performance.append(dict(scene=scene, frames=len(records), collected=len(seen),
+                                    process_peak_kib=peak, timings=status['timings'], counts=status['counts']))
         for r in records:
             out=seen.get(int(r['seq']),EMPTY)
             result.append(dict(scene=scene,seq=r['seq'],data=compact(out),rendered=int(r['seq']) in seen))
         print(mode,scene,len(records),'shown',sum(bool(x['data']['points']) for x in result[-len(records):]),flush=True)
     assert completed==set(archive) and len(result)==1069
     ev.dump(HERE/(mode+'-video.json'),result)
+    if performance:ev.dump(HERE/'replay-performance.json',performance)
 
 
 def join():
