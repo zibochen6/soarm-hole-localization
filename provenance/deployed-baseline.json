@@ -83,7 +83,17 @@
   "camera": {
     "native": 18769,
     "preview": 18770,
-    "active_source_directory": ".soarm-trial-test.bkhkZjh7"
+    "active_source_directory": ".soarm-trial-test.bkhkZjh7",
+    "shared_services": {
+      "18769": {
+        "script": "~/workspace/.soarm-trial-test.bkhkZjh7/src/inspection_debug_web.py",
+        "sha256": "954969723200fba7c98a1c480de60a5585fd874edaf4110282e54d98f3b5680d"
+      },
+      "18770": {
+        "script": "~/workspace/soarm-screw-inspection/data-collection/collection.py",
+        "sha256": "f25efb21c2d560b69395f88cf9d4898ff13776bd2c2d2d484cc9f6732ad9e3b0"
+      }
+    }
   },
   "sha256": {
     "best.pt": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b",
