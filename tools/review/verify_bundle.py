@@ -2,10 +2,11 @@
 import hashlib
 import json
 from collections import Counter
+import os
 from pathlib import Path
 from PIL import Image
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 SITE=ROOT/"review"
 
 

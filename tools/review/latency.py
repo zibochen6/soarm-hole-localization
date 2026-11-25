@@ -6,10 +6,11 @@ import struct
 import threading
 import time
 from collections import Counter
+import os
 from pathlib import Path
 from urllib.request import urlopen
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 def percent(values,q):
     if not values:return None
     return round(sorted(values)[round((len(values)-1)*q)]*1000,1)

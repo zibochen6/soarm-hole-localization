@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import torch
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 V6=Path(os.environ.get("SOARM_V6",ROOT.parent/"soarm-hole-v6"))
 PILOT=Path(os.environ["SOARM_PILOT"]) if "SOARM_PILOT" in os.environ else ROOT.parents[2]/"workspace/soarm-screw-inspection/data-collection/pilots/hole-v1"
 SUPPORT=Path(os.environ.get("SOARM_SUPPORT",ROOT.parent/"soarm-hole-v5-model"))

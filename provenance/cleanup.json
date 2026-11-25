@@ -1,0 +1,60 @@
+{
+  "files": [
+    {
+      "path": "lowlatency/engine/pose.pt",
+      "size": 16548654,
+      "allocated": 16551936,
+      "sha256": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b"
+    },
+    {
+      "path": "lowlatency/join.log",
+      "size": 0,
+      "allocated": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "lowlatency/final-join.log",
+      "size": 0,
+      "allocated": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "lowlatency/mac_frames.mjs",
+      "size": 4191,
+      "allocated": 8192,
+      "sha256": "e37b7542c7c1a05a35ea589a13e693eea35649602b958d75ce2f4eb45f1ce702"
+    },
+    {
+      "path": "lowlatency/browser_samples.mjs",
+      "size": 2751,
+      "allocated": 4096,
+      "sha256": "a22243ac32a6a528c41257a7fe32e1ed084e3ec7efad5a3afeba7fcfb42b5e30"
+    },
+    {
+      "path": "lowlatency/measure_browser.py",
+      "size": 3895,
+      "allocated": 4096,
+      "sha256": "9793d094b41e62f21acd527f19d42f117f82b67c9330ca867006447df81b5384"
+    },
+    {
+      "path": "pose-data/labels/train.cache",
+      "size": 191025,
+      "allocated": 192512,
+      "sha256": "88280ae5f68d07054717a6a0f40fd598574478672e444a65baf8a5bae902aef9"
+    },
+    {
+      "path": "pose-data/labels/val.cache",
+      "size": 32334,
+      "allocated": 32768,
+      "sha256": "2afee0c708b5aff2212dbcef5cda10087ae039b2c67c05cc60aff557b2dcf255"
+    },
+    {
+      "path": "runtime/__pycache__/v7_predict.cpython-315.pyc",
+      "size": 26078,
+      "allocated": 28672,
+      "sha256": "1e02f4e4f266f250773a47a9921d45524e44f1803a620ae923e57ed0e4a36878"
+    }
+  ],
+  "logical_bytes": 16808928,
+  "allocated_bytes": 16822272
+}

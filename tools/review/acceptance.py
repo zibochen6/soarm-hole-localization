@@ -3,9 +3,10 @@ import json
 import math
 import statistics
 from collections import Counter, defaultdict
+import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 REVIEW = ROOT / "review"
 BANDS = ("0–10", "10–20", "20–30")
 TARGETS = {"左下连杆 L20/L21": {"L20", "L21"}, "右端五孔 R13–R17": {f"R{i}" for i in range(13, 18)}}

@@ -14,7 +14,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 SIZE = (450,800)
 
 

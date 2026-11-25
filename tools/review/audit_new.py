@@ -1,11 +1,12 @@
 """Build native-pixel crops for reviewing new jaw centers across every source photo."""
 import json
+import os
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 PHOTO = ROOT.parent / "soarm-hole-v1/images"
 SOURCE = ROOT.parent / "soarm-hole-v5"
 NEW = ("L26", "L27", "L28")

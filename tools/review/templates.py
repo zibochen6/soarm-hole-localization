@@ -1,10 +1,11 @@
 """Fit end-plate geometry using visible training annotations only."""
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 plates = {"L_G01": (["L03","L04"],["L01","L02","L27","L28"]),
           "R_G05": (["R23","R24"],["R13","R14","R15","R16","R17"]),
           "R_G06": (["R25","R26"],["R18","R19","R20","R21","R22"]),

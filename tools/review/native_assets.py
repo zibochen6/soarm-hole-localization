@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(os.environ.get("SOARM_DATA_ROOT", Path(__file__).resolve().parent))
 def link_sources(source):
     rows=json.loads((ROOT/"manifest.json").read_text())["images"]
     dest=ROOT/"review/native";dest.mkdir(exist_ok=True)

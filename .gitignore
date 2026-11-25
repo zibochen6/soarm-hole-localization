@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.cache
+.ultralytics/
+.ruff_cache/
+*.pt
+*.onnx
+*.engine
+*.png
+*.jpg
+*.jpeg
+*.mp4
+*.zip
+.env
+.soarm-revision
+bench-output/
