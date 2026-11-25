@@ -27,6 +27,7 @@ class Observation:
     stamp: float
     gray: np.ndarray
     output: dict
+    probe: np.ndarray | None = None
 
 
 @dataclass
@@ -198,13 +199,13 @@ class SplitLocator(GuardedPilot):
                 self.full_timings = None
 
 
-def stationary_centers(origin,gray,points):
+def stationary_centers(origin,gray,points, *, scale=1., strict=False):
     if not points or origin.shape != gray.shape:
         return np.zeros(len(points),dtype=bool)
     # A stationary mark still needs evidence on this frame. Compare its actual
     # surrounding texture before spending an optical-flow solve on moving centers.
     radius=6
-    xy=np.rint([(p['x'],p['y']) for p in points]).astype(np.int32)
+    xy=np.rint((np.array([(p['x'],p['y']) for p in points])+.5)*scale-.5).astype(np.int32)
     valid=(xy[:,0]>=radius)&(xy[:,0]<gray.shape[1]-radius)&(xy[:,1]>=radius)&(xy[:,1]<gray.shape[0]-radius)
     shift=np.arange(-radius,radius+1,dtype=np.int32)
     xx=np.clip(xy[:,0,None,None]+shift[None,None,:],0,gray.shape[1]-1)
@@ -215,6 +216,8 @@ def stationary_centers(origin,gray,points):
     old-=old.mean((1,2),keepdims=True);new-=new.mean((1,2),keepdims=True)
     a=(old*old).sum((1,2));b=(new*new).sum((1,2))
     correlation=(old*new).sum((1,2))/np.sqrt(np.maximum(a*b,1))
+    if strict:
+        return valid&(delta.mean((1,2))<=2)&(central<=2.3)&(correlation>=.985)&(np.minimum(a,b)>=64*169)
     stable=valid&(delta.mean((1,2))<=4.5)&(central<=5)&(correlation>=.955)&(np.minimum(a,b)>=36*169)
     return stable
 
@@ -262,4 +265,4 @@ def combine(quick, refined, groups):
                 stationary=min(a.std(),b.std())>=7 and abs(a.mean()-b.mean())<10 and cv2.matchTemplate(b,a,cv2.TM_CCOEFF_NORMED)[0,0]>=.94
         if len(peers) >= 2 or (peers and raw_agrees) or (raw_agrees and len(agreeing) >= 3) or stationary:
             merged[n] = dict(p, method='reconfirmed', origin_seq=quick.seq if raw_agrees else refined.seq)
-    return Observation(quick.seq, quick.stamp, quick.gray, {**quick.output, 'points': sorted(merged.values(), key=lambda p:p['id'])})
+    return Observation(quick.seq, quick.stamp, quick.gray, {**quick.output, 'points': sorted(merged.values(), key=lambda p:p['id'])}, quick.probe)

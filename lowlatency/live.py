@@ -14,7 +14,7 @@ from urllib.request import urlopen
 
 import cv2
 import numpy as np
-from split_locator import ROOT, SIZE, SplitLocator, Observation, combine, verified_transfer
+from split_locator import ROOT, SIZE, SplitLocator, Observation, combine, verified_transfer, stationary_centers
 from capture import camera
 from live_web import Handler as ExistingHandler, SOURCE
 from continuity import BoardContinuity
@@ -28,6 +28,28 @@ def gray_preview(jpeg):
     if gray is None or gray.shape[0]*9 != gray.shape[1]*16:
         raise ValueError('Invalid preview geometry')
     return cv2.resize(gray, SIZE, interpolation=cv2.INTER_AREA)
+
+
+def jpeg_probe(jpeg):
+    return cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_REDUCED_GRAYSCALE_2)
+
+
+def preview_transfer(anchor, jpeg, probe):
+    points = anchor.output['points']
+    if not points:
+        return []
+    if (anchor.probe is None or probe is None or probe.shape != anchor.probe.shape
+            or probe.shape[0] * SIZE[0] != probe.shape[1] * SIZE[1]):
+        return verified_transfer(anchor.gray, gray_preview(jpeg), points)
+    # A static shortcut needs the same JPEG luma scale, a distinct dark texture and
+    # near-identical pixels. Every other point receives the original full-resolution check.
+    stable = stationary_centers(anchor.probe, probe, points, scale=probe.shape[1]/SIZE[0], strict=True)
+    fixed = [point for point, ok in zip(points, stable) if ok]
+    if len(fixed) == len(points):
+        return fixed
+    moving = [point for point, ok in zip(points, stable) if not ok]
+    fixed.extend(verified_transfer(anchor.gray, gray_preview(jpeg), moving))
+    return sorted(fixed, key=lambda point: point['id'])
 
 
 class Live:
@@ -118,7 +140,7 @@ class Live:
                 with self.changed:
                     if stream_id == self.stream_id:
                         self.prediction = (seq, stamp, stream_id, image, small, gray, prediction,
-                                           started, acquired, pose_ms)
+                                           started, acquired, pose_ms, jpeg)
                         self.changed.notify_all()
                 del image, small, gray, prediction
             except ERRORS as error:
@@ -132,7 +154,7 @@ class Live:
                 with self.changed:
                     if not self.changed.wait_for(lambda: self.prediction is not None, timeout=.25):
                         continue
-                    seq, stamp, stream_id, image, small, gray, prediction, start, acquired, pose_ms = self.prediction
+                    seq, stamp, stream_id, image, small, gray, prediction, start, acquired, pose_ms, jpeg = self.prediction
                     self.prediction = None
                     self.changed.notify_all()
                 if last_stream != stream_id:
@@ -141,6 +163,7 @@ class Live:
                 work = self.model.prepare(seq, stamp, image, continuous=True, planes=(small,gray),
                                           inference=(prediction,pose_ms))
                 quick, missing = work.quick, work.missing
+                quick.probe = jpeg_probe(jpeg)
                 del work, image, small, gray, prediction
                 with self.changed:
                     if stream_id != self.stream_id: continue
@@ -220,9 +243,9 @@ class Live:
                 available = bool(self.anchors)
             started = time.monotonic()
             try:
-                gray = gray_preview(jpeg) if available else None
+                probe = jpeg_probe(jpeg) if available else None
             except ERRORS:
-                gray = None
+                probe = None
             # An independent measurement can finish while the JPEG is being decoded.
             with self.changed:
                 if self.stream_id != stream_id:
@@ -236,8 +259,8 @@ class Live:
                 try:
                     if key == seq:
                         points = anchor.output['points']
-                    elif gray is not None:
-                        points = verified_transfer(anchor.gray, gray, anchor.output['points'])
+                    else:
+                        points = preview_transfer(anchor, jpeg, probe)
                     if points: side=anchor.output['side']
                 except ERRORS: points=[]
             age = round(1000*(stamp-key_stamp),1) if key_stamp is not None else None
