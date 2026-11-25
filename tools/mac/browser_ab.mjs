@@ -73,6 +73,7 @@ function samplePage(duration) {
 }
 await withChrome(async ({send,evaluate})=>{
   const report=[];
+  const anchorsByRelease = new Map();
   for(const [i,port] of ports.entries()) {
     await send('Page.navigate',{url:'about:blank'});await delay(6500);
     const base='http://127.0.0.1:'+port;
@@ -115,6 +116,17 @@ await withChrome(async ({send,evaluate})=>{
     sourceWindow.sort((a,b)=>a-b);
     const sourceGaps=sourceWindow.slice(1).map((v,n)=>1000*(v-sourceWindow[n]));
     const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),warmup_seconds:warmSeconds,source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_coverage:+(anchor.length/page.frames.length).toFixed(3),anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),max_frame_gap_ms:percentile(gaps,1),source_gap_p95_ms:percentile(sourceGaps,.95),max_source_gap_ms:percentile(sourceGaps,1),oldest_hole_p95_ms:percentile(oldest,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
-    report.push(row);await writeFile(join(output,'round-'+(i+1)+'.json'),JSON.stringify({row,page,stamps,before,after}));await writeFile(join(output,'browser-ab.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(row));
+    report.push(row);
+    await writeFile(join(output,'round-'+(i+1)+'.json'),JSON.stringify({row,page,stamps,before,after}));
+    await writeFile(join(output,'browser-ab.json'),JSON.stringify(report,null,2));
+    const key = port + '/' + row.revision;
+    const samples = anchorsByRelease.get(key) ?? [];
+    samples.push(...anchor);
+    anchorsByRelease.set(key, samples);
+    const pooled = Array.from(anchorsByRelease, ([release, ages]) => ({
+      release, exact_pairs:ages.length, anchor_p95_ms:percentile(ages,.95)
+    }));
+    await writeFile(join(output,'browser-pooled.json'), JSON.stringify(pooled,null,2));
+    console.log(JSON.stringify(row));
   }
 });

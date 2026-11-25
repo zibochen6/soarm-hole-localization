@@ -49,7 +49,7 @@ export SOARM_EVAL_OUTPUT="$(mktemp -d)"
 
 要单独复核引擎精度，可在同一输出目录依次运行 `./eval-jetson.sh lowlatency/validate_backends.py --fp16` 和 `--fp32`。各次测量在同一帧上复用该引擎的预测。
 
-Mac 浏览器计时使用独立的 Chrome 配置和真实画布。先在 Jetson 运行 `python3 lowlatency/source_clock.py --serve 18834`，将此回环端口转发至 Mac 的 23884，并将同机的原版和候选实例分别转发至 23882、23883。以下命令交替采六轮。采样按共享 JPEG 收全的 Jetson 时间与画布比对，仅计入有准确源帧号的孔位。画面帧率按相邻浏览器刷新出现的不同帧计算。
+Mac 浏览器计时使用独立的 Chrome 配置和真实画布。先在 Jetson 运行 `python3 lowlatency/source_clock.py --serve 18834`，将此回环端口转发至 Mac 的 23884，并将同机的原版和候选实例分别转发至 23882、23883。以下命令交替采六轮。`browser-ab.json` 保存每轮数据，`browser-pooled.json` 按发布版本合并所有精确匹配帧后重算 P95。采样按共享 JPEG 收全的 Jetson 时间与画布比对，仅计入有准确源帧号的孔位。画面帧率按相邻浏览器刷新出现的不同帧计算。
 
 ```sh
 SOARM_BENCH_OUTPUT="$(mktemp -d)" node tools/mac/browser_ab.mjs 23882 23883 23882 23883 23882 23883
