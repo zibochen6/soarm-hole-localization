@@ -41,9 +41,16 @@ def inspect(base, captures):
         frames.append(int(headers['X-Camera-Seq']))
         version = int(headers['X-Hole-Frame'])
     assert all(b > a for a, b in zip(frames, frames[1:]))
+    video_headers = headers
+    headers, legacy = get('/frame?after=-1')
+    meta = json.loads(headers['X-Holes'])
+    assert legacy.startswith(b'\xff\xd8') and legacy.endswith(b'\xff\xd9')
+    assert headers['X-SOARM-Hole-Model'] == model and int(headers['X-Hole-Frame']) == meta['version']
+    assert int(meta['seq']) > 0 and (meta['width'], meta['height']) == (450, 800)
     if status.get('revision'):
+        assert meta['complete']
         assert status['backend'] == 'pose-fp32.engine' and status['preview_backend'] == 'pose.engine'
-        assert headers['X-SOARM-Preview-Engine'] == status['preview_backend']
+        assert video_headers['X-SOARM-Preview-Engine'] == status['preview_backend']
         updates = json.loads(get('/points?cursor=-1')[1])
         next_update = json.loads(get('/points?cursor=' + str(updates['delivery']))[1])
         assert next_update['delivery'] > updates['delivery']
@@ -59,6 +66,7 @@ def inspect(base, captures):
         headers, data = get('/api/capture-frame', method='POST')
         elapsed = round(1000 * (time.monotonic() - start), 1)
         assert data.startswith(b'\x89PNG\r\n\x1a\n')
+        assert data.endswith(b'\x00\x00\x00\x00IEND\xaeB\x60\x82')
         dimensions = struct.unpack('!II', data[16:24])
         marks = json.loads(headers['X-Holes'])
         assert dimensions == (marks['width'], marks['height']) and int(marks['seq']) > 0
