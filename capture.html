@@ -2,23 +2,42 @@
 <title>SOARM 角度实拍</title><style>
 *{box-sizing:border-box}body{margin:0;padding:24px;background:#101819;color:#e4efeb;font:16px/1.5 system-ui}main{max-width:860px;margin:auto}h1{font-size:26px}section{display:flex;gap:20px;flex-wrap:wrap}img{max-height:72vh;max-width:min(340px,100%);object-fit:contain;border-radius:8px}form{max-width:380px}label{display:block;margin:12px 0}button,select,input{font:inherit;background:#233637;color:white;border:1px solid #537071;padding:6px 10px;border-radius:5px}button{cursor:pointer}button:disabled{opacity:.5}button.primary{background:#12695a}input[type=number]{width:85px}p{color:#b3c6c1}output{display:block;overflow-wrap:anywhere;margin-top:12px;color:#9bf6db}</style>
 <main><h1>SOARM 角度实拍</h1><section><img id="preview" alt="相机预览"><form onsubmit="return false">
-<label>采集轮次 <select id="role"><option value="train">训练</option><option value="val">验证</option><option value="blind">盲测</option></select> <button id="new">新建轮次</button></label>
-<label>朝向 <select id="side"><option value="L">左面</option><option value="R">右面</option></select></label>
-<label>水平转角 <input id="yaw" type="number" value="0" min="-45" max="45"> °</label>
-<label>前后倾角 <input id="pitch" type="number" value="0" min="-45" max="45"> °</label>
+<label>朝向 <select id="side"><option value="">请选择</option><option value="L">左面</option><option value="R">右面</option></select></label>
 <label>状态 <select id="mode"><option value="static">停稳</option><option value="turn">慢转</option><option value="wire">线缆贴孔</option><option value="hand">手遮挡</option><option value="out">部分出画</option></select></label>
-<p>每面正对相机为 0°。按刻度采左右转和前后倾的 ±10°、±20°、±30°，再采组合斜视。慢转片段填写起始角；换轮次时重新摆放工件。</p>
+<label>采集用途 <select id="role"><option value="unmeasured">补拍难例（免填角度）</option><option value="train">实测角度 · 训练</option><option value="val">实测角度 · 验证</option><option value="blind">实测角度 · 盲测</option></select></label>
+<div id="angles" hidden>
+<label>水平转角 <input id="yaw" type="number" min="-45" max="45"> °</label>
+<label>前后倾角 <input id="pitch" type="number" min="-45" max="45"> °</label>
 <label><input id="measured" type="checkbox"> 已按现场刻度确认起始角</label>
-<button id="record" class="primary" disabled>录制 4 秒原图</button><output id="status" aria-live="polite">请新建一轮采集。</output></form></section></main>
+</div>
+<button id="record" class="primary" disabled>录制 4 秒原图</button><output id="status" aria-live="polite">选好朝向即可录制。</output></form></section></main>
 <script>
 const el=id=>document.getElementById(id);let session=null,busy=false;
-function update(){el('record').disabled=busy||!session||!el('measured').checked;el('new').disabled=busy;el('role').disabled=busy}
+function requiresAngles(){return el('role').value!=='unmeasured'}
+function update(){
+ const angles=requiresAngles();
+ el('angles').hidden=!angles;
+ const ready=!angles||(el('measured').checked&&['yaw','pitch'].every(id=>el(id).value!==''&&el(id).validity.valid));
+ el('record').disabled=busy||!el('side').value||!ready;
+ for(const id of ['role','side','mode','yaw','pitch','measured'])el(id).disabled=busy;
+}
 function reset(){el('measured').checked=false;update()}
 for(const k of ['side','yaw','pitch','mode'])el(k).oninput=reset;
-el('role').onchange=()=>{session=null;el('status').textContent='请新建这一轮采集。';reset()};
+el('role').onchange=()=>{session=null;el('status').textContent=requiresAngles()?'请填写现场实测角度。':'选好朝向即可录制。';reset()};
 el('measured').onchange=update;
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const t=await r.text();if(!r.ok)throw Error(t);return JSON.parse(t)}
-el('new').onclick=async()=>{busy=true;update();try{session=(await post('/session',{role:el('role').value})).session;el('status').textContent='当前轮次 '+session;reset()}catch(e){el('status').textContent=e.message}finally{busy=false;update()}};
-el('record').onclick=async()=>{busy=true;update();el('status').textContent='正在录制原始画面…';try{const d=await post('/clip',{session,side:el('side').value,mode:el('mode').value,yaw:el('yaw').value,pitch:el('pitch').value,measured:el('measured').checked});el('status').textContent='已保存 '+d.frames+' 帧 · '+d.first+'–'+d.last;reset()}catch(e){el('status').textContent=e.message}finally{busy=false;update()}};
-const img=el('preview');function next(){if(document.visibilityState==='visible')img.src='/preview?t='+Date.now();else setTimeout(next,1200)}img.onload=()=>setTimeout(next,400);img.onerror=()=>setTimeout(next,1400);next();
+el('record').onclick=async()=>{
+ busy=true;update();
+ el('status').textContent='正在录制原始画面…';
+ try{
+  if(!session)session=(await post('/session',{role:el('role').value})).session;
+  const params={session,side:el('side').value,mode:el('mode').value};
+  if(requiresAngles())Object.assign(params,{yaw:el('yaw').value,pitch:el('pitch').value,measured:el('measured').checked});
+  const data=await post('/clip',params);
+  el('status').textContent='已保存 '+data.frames+' 帧 · '+data.first+'–'+data.last;
+  reset();
+ }catch(e){el('status').textContent=e.message}finally{busy=false;update()}
+};
+update();
+const img=el('preview');function next(){if(document.visibilityState==='visible')img.src='/preview';else setTimeout(next,1200)}img.onload=()=>setTimeout(next,400);img.onerror=()=>setTimeout(next,1400);next();
 </script></html>
