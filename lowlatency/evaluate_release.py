@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import resource
 import statistics
 import threading
 import time
@@ -72,6 +73,7 @@ def replay(model, mode):
     for row in ev.load(ROOT/'review/replay.json'):archive[row['scene']].append(row)
     result=[]
     completed=set()
+    performance=[]
     for scene,title,frames,_ in clips(encoded=True):
         # Operators can collect new clips while a frozen release is being scored.
         if scene not in archive:
@@ -146,12 +148,18 @@ def replay(model, mode):
         with stream.changed:stream.changed.notify_all()
         for th in threads:th.join(5)
         assert not any(t.is_alive() for t in threads)
+        if mode == 'candidate':
+            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            status = stream.status()
+            performance.append(dict(scene=scene, frames=len(records), collected=len(seen),
+                                    process_peak_kib=peak, timings=status['timings'], counts=status['counts']))
         for r in records:
             out=seen.get(int(r['seq']),EMPTY)
             result.append(dict(scene=scene,seq=r['seq'],data=compact(out),rendered=int(r['seq']) in seen))
         print(mode,scene,len(records),'shown',sum(bool(x['data']['points']) for x in result[-len(records):]),flush=True)
     assert completed==set(archive) and len(result)==1069
     ev.dump(HERE/(mode+'-video.json'),result)
+    if performance:ev.dump(HERE/'replay-performance.json',performance)
 
 
 def join():
