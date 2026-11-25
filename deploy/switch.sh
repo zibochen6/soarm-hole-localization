@@ -50,7 +50,7 @@ rollback() {
   docker stop --time 4 "$(name_for "$target")" >/dev/null 2>&1 || true
   start_version "$previous" && ready "$previous"
 }
-trap 'rollback' ERR
+trap 'rc=$?; rollback; exit "$rc"' ERR
 trap 'rollback; exit 130' INT TERM HUP
 docker stop --time 5 "$(name_for "$previous")" >/dev/null
 if ! start_version "$target" || ! ready "$target"; then rollback; exit 1; fi
