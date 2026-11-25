@@ -64,5 +64,189 @@
       "allocated": 4096
     }
   ],
-  "total_allocated_bytes_including_empty_directory": 16826368
+  "total_allocated_bytes_including_empty_directory": 16826368,
+  "mac_source_copy": {
+    "allocated_bytes": 425984,
+    "files": [
+      {
+        "path": "__pycache__/acceptance.cpython-315.pyc",
+        "bytes": 16398,
+        "allocated": 20480,
+        "sha256": "4b86ea6eb1420d35f685daa5300942f6e1127504db4c15635cb27d0d64644477"
+      },
+      {
+        "path": "__pycache__/audit_new.cpython-312.pyc",
+        "bytes": 9761,
+        "allocated": 12288,
+        "sha256": "e081a5a8eab8a056a774fc54d1787a243295ab87ed90e37a5135847a9e701e40"
+      },
+      {
+        "path": "__pycache__/evaluate_guard.cpython-315.pyc",
+        "bytes": 8015,
+        "allocated": 8192,
+        "sha256": "bf4c949380f52950a70b05d81b796eb9b30ab3e8d68493b8fcd9b56a72dde46c"
+      },
+      {
+        "path": "__pycache__/evaluate_v7.cpython-312.pyc",
+        "bytes": 16977,
+        "allocated": 20480,
+        "sha256": "bd2994f9b84b9ca58150fafd1bd14ee6118b57f2d6b141e4e4fc93a84be307a3"
+      },
+      {
+        "path": "__pycache__/evaluate_v7.cpython-315.pyc",
+        "bytes": 18304,
+        "allocated": 20480,
+        "sha256": "1d649f851dc3f35337af74092089f9e6bebecbc2877044e7e30e4811fa8b70e3"
+      },
+      {
+        "path": "__pycache__/fieldset.cpython-315.pyc",
+        "bytes": 14344,
+        "allocated": 16384,
+        "sha256": "dfa664229e3527495eb785e739d6fb40e41779c1ed7671a6bbb633c7f48c13c0"
+      },
+      {
+        "path": "__pycache__/guard_replay.cpython-315.pyc",
+        "bytes": 2799,
+        "allocated": 4096,
+        "sha256": "03d2c0d78647762e7a14c5e82a172ab05f5c70b4d015caa2bb101fd7b11a4347"
+      },
+      {
+        "path": "__pycache__/native_assets.cpython-315.pyc",
+        "bytes": 2054,
+        "allocated": 4096,
+        "sha256": "4dca00009afb257c0d9bb154d8751451e63efc27f7b05d100378e9ea82877a5a"
+      },
+      {
+        "path": "__pycache__/prepare.cpython-312.pyc",
+        "bytes": 15838,
+        "allocated": 16384,
+        "sha256": "d35468493c4c810ed30ae155cbaa5112605c70c3954f0c627a568d9265f967d4"
+      },
+      {
+        "path": "__pycache__/replay_v7.cpython-315.pyc",
+        "bytes": 14636,
+        "allocated": 16384,
+        "sha256": "2f2052bc0c4444bbc8f69ff33c188276efd15911375fc3bfdf6a767c489b17f4"
+      },
+      {
+        "path": "lowlatency/__pycache__/browser_occlusion_fixture.cpython-315.pyc",
+        "bytes": 5602,
+        "allocated": 8192,
+        "sha256": "7f19dd3418b6f57b0f908db1118da109804c059ac712d1364aac356f96e582f4"
+      },
+      {
+        "path": "lowlatency/__pycache__/build_engine.cpython-315.pyc",
+        "bytes": 4952,
+        "allocated": 8192,
+        "sha256": "7d4ed31d6a5f627ffecdb819d70ebc5c06487c9bbe77b8bfa2a78374919d05b7"
+      },
+      {
+        "path": "lowlatency/__pycache__/evaluate_release.cpython-315.pyc",
+        "bytes": 18094,
+        "allocated": 20480,
+        "sha256": "acd388f769f8fde25f357c84faa64164f828675e921789effaa453e3157cbb22"
+      },
+      {
+        "path": "lowlatency/__pycache__/live.cpython-315.pyc",
+        "bytes": 28968,
+        "allocated": 32768,
+        "sha256": "9520d665fa3c6214bbac02b1ebfca790c4a84eddaf1b5c6c0640f1255c54b799"
+      },
+      {
+        "path": "lowlatency/__pycache__/measure_browser.cpython-315.pyc",
+        "bytes": 9446,
+        "allocated": 12288,
+        "sha256": "37f2bb9b923afa36312a8ec545e03a003c6a6c6fc22c2430c31c6511720ee748"
+      },
+      {
+        "path": "lowlatency/__pycache__/occlusion.cpython-315.pyc",
+        "bytes": 4633,
+        "allocated": 8192,
+        "sha256": "f256804ddb07b9a933b1f3db325fdf93719e273785332cd7d3ddba522f354b18"
+      },
+      {
+        "path": "lowlatency/__pycache__/pose_backend.cpython-315.pyc",
+        "bytes": 2295,
+        "allocated": 4096,
+        "sha256": "075aa77eeee5e91608822c510f5d3bc1ae5a40b17039ca698e80b49d5a342473"
+      },
+      {
+        "path": "lowlatency/__pycache__/publish_review.cpython-315.pyc",
+        "bytes": 3323,
+        "allocated": 4096,
+        "sha256": "ad810f019575a086b998b67c6359029197d2d7c2ae071e2812ac07f245f8cf30"
+      },
+      {
+        "path": "lowlatency/__pycache__/scope.cpython-315.pyc",
+        "bytes": 4775,
+        "allocated": 8192,
+        "sha256": "ead5b197356a57aa5b1508b0bf508a960e9f28235567dda29a1ce33900ce1ee5"
+      },
+      {
+        "path": "lowlatency/__pycache__/scoped_predict.cpython-315.pyc",
+        "bytes": 34621,
+        "allocated": 36864,
+        "sha256": "5869c31f1cfcc9f3af3ddf23f763ea932fbc3b0861918c42a6e5142b15e60ca6"
+      },
+      {
+        "path": "lowlatency/__pycache__/source_clock.cpython-315.pyc",
+        "bytes": 1246,
+        "allocated": 4096,
+        "sha256": "f55f7fc0df74a56da9cb55c63e28824763bb5dd0ed658da7ffbbafa78c05a4f1"
+      },
+      {
+        "path": "lowlatency/__pycache__/split_locator.cpython-315.pyc",
+        "bytes": 23239,
+        "allocated": 24576,
+        "sha256": "2edfc184bd2a09bcc735fc19e3ab57e7ef5395c82676e5d5d481fb74a48576e7"
+      },
+      {
+        "path": "lowlatency/__pycache__/training_data.cpython-315.pyc",
+        "bytes": 7044,
+        "allocated": 8192,
+        "sha256": "7a8f80f4e6f2f60b49e7b1b5865d011f7e12c6524604adac7122c26b625a3211"
+      },
+      {
+        "path": "lowlatency/__pycache__/validate_backends.cpython-315.pyc",
+        "bytes": 4267,
+        "allocated": 8192,
+        "sha256": "645057af8a3755cfbc3006c7e9ec5e23028f03944df0bdcac78ed12db49babc9"
+      },
+      {
+        "path": "runtime/__pycache__/continuity.cpython-315.pyc",
+        "bytes": 5352,
+        "allocated": 8192,
+        "sha256": "61b1650eb34f5a77ef1f88349de33d65f2afe9f34dc61619f08832ea0a956195"
+      },
+      {
+        "path": "runtime/__pycache__/guard.cpython-315.pyc",
+        "bytes": 5512,
+        "allocated": 8192,
+        "sha256": "8ded6d0ca3a26901cbd935d0899adb5337bf01985c5ee97048f69f9e6c5971ed"
+      },
+      {
+        "path": "runtime/__pycache__/shadow_web.cpython-315.pyc",
+        "bytes": 9361,
+        "allocated": 12288,
+        "sha256": "962c732b697a25bb0c753581e65c9d52256615492a328ca205afe0a0dc6ed49c"
+      },
+      {
+        "path": "runtime/__pycache__/v7_predict.cpython-312.pyc",
+        "bytes": 31735,
+        "allocated": 32768,
+        "sha256": "d9154ffb75b2ab4e515dd0f863dcb3e20d44e1bfc6a3671bb00b2d96f20ec71f"
+      },
+      {
+        "path": "runtime/__pycache__/v7_predict.cpython-315.pyc",
+        "bytes": 34939,
+        "allocated": 36864,
+        "sha256": "98c5fe4f72908a33e1e9a403cf9452354a3c40d48f32008c684431685e985ebb"
+      }
+    ],
+    "removed_empty_directories": [
+      "__pycache__",
+      "lowlatency/__pycache__",
+      "runtime/__pycache__"
+    ]
+  }
 }
