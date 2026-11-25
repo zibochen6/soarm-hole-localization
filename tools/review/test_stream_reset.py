@@ -145,7 +145,49 @@ def check_incremental():
         assert not worker.is_alive()
 
 
+def check_late_merge():
+    from unittest.mock import patch
+    entered, finish = threading.Event(), threading.Event()
+    stream = Live(SimpleNamespace(groups={}))
+    gray = np.zeros((24, 24), dtype=np.uint8)
+    def observation(seq):
+        return Observation(seq, time.monotonic(), gray, dict(side='U', points=[], trace={}))
+    first = observation(501)
+    def delayed(quick, refined, groups):
+        if quick is first:
+            entered.set()
+            assert finish.wait(3)
+        return observation(quick.seq)
+    with stream.changed:
+        stream.anchors.append(first)
+        stream.pending_merge = (stream.generation, first, None, frozenset(), first)
+    with patch('live.combine', delayed):
+        worker = threading.Thread(target=stream.reconcile)
+        worker.start()
+        try:
+            assert entered.wait(3)
+            fresh = observation(1)
+            with stream.changed:
+                stream.reset_scene()
+                stream.anchors.append(fresh)
+                stream.pending_merge = (stream.generation, fresh, None, frozenset(), fresh)
+                stream.changed.notify_all()
+            finish.set()
+            with stream.changed:
+                assert stream.changed.wait_for(lambda: bool(stream.timings['merge_ms']), 3)
+                assert [a.seq for a in stream.anchors] == [1]
+                assert stream.pending == stream.generation
+        finally:
+            finish.set()
+            stream.stop.set()
+            with stream.changed:
+                stream.changed.notify_all()
+            worker.join(3)
+        assert not worker.is_alive()
+
+
 if __name__ == '__main__':
     run_test()
     check_incremental()
+    check_late_merge()
     print('Passed stream reset, stale native result and supported same-frame update checks.')
