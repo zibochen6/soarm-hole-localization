@@ -64,5 +64,7 @@ SOARM_BENCH_OUTPUT="$(mktemp -d)" node tools/mac/browser_ab.mjs 23882 23883 2388
 | `tools/migrations/` | 实物取消 L27、L28 的一次性代码与规范迁移 |
 | `deploy/` | 现场启动分派、基线入口和切换脚本 |
 
+迁移脚本接收单独的空输出目录。重建引擎时可用 `SOARM_ENGINE_OUTPUT` 指定临时目录，导出程序会清理临时权重别名。
+
 [架构沿革与性能归因](provenance/history.md)记录每次可核实的设计取舍、现有调用者和数据局限。[现场删除清单](provenance/cleanup.json)记录删除前的内容哈希及实际分配字节数。
 
