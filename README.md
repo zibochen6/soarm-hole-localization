@@ -70,4 +70,3 @@ SOARM_BENCH_OUTPUT="$(mktemp -d)" node tools/mac/browser_ab.mjs 23882 23883 2388
 迁移脚本接收单独的空输出目录。重建引擎时可用 `SOARM_ENGINE_OUTPUT` 指定临时目录，导出程序会清理临时权重别名。
 
 本次定位、浏览器和抓拍的实测见[验收报告](provenance/validation.md)。历史版本的设计取舍、调用者和卡顿来源见[架构沿革](provenance/history.md)。每项删除的哈希与磁盘占用见[现场清理清单](provenance/cleanup.json)。
-

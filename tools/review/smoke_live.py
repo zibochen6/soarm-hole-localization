@@ -62,4 +62,3 @@ if __name__ == '__main__':
     parser.add_argument('--captures', type=int, default=1)
     args = parser.parse_args()
     print(json.dumps(inspect(args.url.rstrip('/'), args.captures)))
-

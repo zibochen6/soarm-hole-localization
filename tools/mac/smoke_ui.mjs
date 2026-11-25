@@ -32,4 +32,3 @@ await withChrome(async ({send,evaluate})=>{
   await until("Number(document.querySelector('#cam').dataset.seq)>"+Number(paused));
   console.log(JSON.stringify({photos:51,video:1069,selected,paused,resumed:await evaluate("document.querySelector('#cam').dataset.seq")}));
 });
-

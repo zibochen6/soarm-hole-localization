@@ -84,4 +84,3 @@ if __name__ == '__main__':
         print('END', flush=True)
     else:
         print(json.dumps(dict(frames(args.seconds))), flush=True)
-
