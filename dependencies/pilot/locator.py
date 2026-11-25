@@ -43,7 +43,11 @@ class References:
             keys,des=self.sift.detectAndCompute(gray,context)
             xy=np.float32([k.pt for k in keys])
             ix,iy=np.rint(xy).astype(int).T
-            members=[(cid,pts,area[iy,ix]>0) for cid,pts,area in groups]
+            members = []
+            for cid, pts, area in groups:
+                patches = [cv2.getRectSubPix(gray, (19, 19), tuple(p.astype(float))) for _, p in pts]
+                templates = [(patch, patch.std() >= 6) for patch in patches]
+                members.append((cid, pts, area[iy, ix] > 0, templates))
             self.refs.append((gray,xy,des,members))
 
     def infer(self,image):
@@ -75,7 +79,7 @@ class References:
                 if valid_pose(mat,src[use]):
                     shared.append(mat)
                 src,dst=src[~use],dst[~use]
-            for cid,pts,member in groups:
+            for cid,pts,member,templates in groups:
                 select=member[qi]
                 src,dst=xy[qi[select]],live[ti[select]]
                 poses=[(m,21) for m in shared]
@@ -84,7 +88,7 @@ class References:
                     if inside is not None and valid_pose(mat,src[inside.ravel()>0]):
                         poses.append((mat,4))
                 for mat,search in poses:
-                    found=match_holes(ref,gray,pts,mat,search)
+                    found=match_holes(ref,gray,pts,mat,search,templates)
                     if found:
                         strength=(len(found),np.mean([q for _,q in found.values()]))
                         if cid not in best or strength>best[cid][0]:
@@ -98,19 +102,22 @@ def valid_pose(mat,support):
             np.linalg.svd(distinct-distinct.mean(0),compute_uv=False)[1]>3)
 
 
-def match_holes(reference,live,pts,mat,search):
+def match_holes(reference,live,pts,mat,search,templates=None):
     maps=[]
     rad=9
     pad=rad+search
-    for _,p in pts:
+    if templates is None:
+        patches = [cv2.getRectSubPix(reference, (19, 19), tuple(p.astype(float))) for _, p in pts]
+        templates = [(patch, patch.std() >= 6) for patch in patches]
+    for (_,p), (patch, textured) in zip(pts, templates):
+        if not textured:
+            maps.append(np.zeros((2 * search + 1, 2 * search + 1), np.float32))
+            continue
         warp=mat.copy()
         warp[:,2]+=mat[:,:2]@(p-pad)
         tile=cv2.warpAffine(live,warp,(2*pad+1,2*pad+1),
                             flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
-        patch=cv2.getRectSubPix(reference,(2*rad+1,2*rad+1),tuple(p.astype(float)))
         score=cv2.matchTemplate(tile,patch,cv2.TM_CCOEFF_NORMED)
-        if patch.std()<6:
-            score.fill(0)
         maps.append(score)
     # Holes on a rigid component share displacement. A single repeated screw cannot
     # move an entire group to an unrelated cluster.

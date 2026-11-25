@@ -1,5 +1,6 @@
 """SOARM inference with native-resolution verification and a second look at missed end plates."""
 import json
+import time
 from pathlib import Path
 
 import cv2
@@ -225,7 +226,13 @@ class HolePilot(PreviousPilot):
         gray=cv2.cvtColor(small,cv2.COLOR_BGR2GRAY)
         result=self.predict(small)
         boxes,raw=observe(result,self.slots)
-        if ref is None:ref=self.references.infer(small)
+        timings = getattr(self, 'full_timings', None)
+        reference_start = time.monotonic()
+        if ref is None:
+            ref = self.references.infer(small)
+        local_start = time.monotonic()
+        if timings is not None:
+            timings['reference_ms'] = 1000 * (local_start - reference_start)
         side,base=self.fuse(small,result,ref)
         points={p["id"]:np.array([p["x"],p["y"]]) for p in base}
         methods={p["id"]:p["method"] for p in base}
@@ -270,7 +277,12 @@ class HolePilot(PreviousPilot):
                 if rule=="base":continue
                 measured={}
                 for n,(p,conf) in seeds.items():
-                    if conf<.65:continue
+                    if conf < .65:
+                        continue
+                    # An agreeing, already measured slot counts in the next expression.
+                    # Its rim result cannot add or move a point.
+                    if n in points and np.linalg.norm(points[n] - p) < 5:
+                        continue
                     q=ellipse_center(native,p,scale,small)
                     if q is not None:measured[n]=q
                 # Neighboring model slots must each have their own image evidence.
@@ -302,4 +314,6 @@ class HolePilot(PreviousPilot):
                 trace[n].update(raw_xy=np.round(p,2).tolist(),confidence=round(c,3))
                 trace[n]["stage"]="side" if side!=n[0] else ("filter" if c>=.55 else "keypoint")
         for p in public:trace[p["id"]].update(stage="shown",method=p["method"])
+        if timings is not None:
+            timings['local_search_ms'] = 1000 * (time.monotonic() - local_start)
         return dict(side=side if public else "U",points=public,boxes={self.slots[str(k)]["name"]:b for k,b in boxes.items()},trace=trace,windows=windows)

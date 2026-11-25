@@ -47,6 +47,7 @@ class SplitLocator(GuardedPilot):
         self.busy = False
         self.urgent = 0
         self.full_lock = threading.Lock()
+        self.full_timings = None
         self.pixel_reference = None
         self.cached_whole = None
         self.engine = str(weights or '').endswith('.engine')
@@ -55,6 +56,7 @@ class SplitLocator(GuardedPilot):
             self.pose.overrides['task'] = 'pose'
 
     def run_pose(self, image, urgent):
+        waiting = time.monotonic()
         with self.gpu:
             if urgent:
                 self.urgent += 1
@@ -64,12 +66,16 @@ class SplitLocator(GuardedPilot):
             finally:
                 if urgent:
                     self.urgent -= 1
+        acquired = time.monotonic()
         try:
             result = self.pose.predict(image, device=self.device, imgsz=640, conf=.22, iou=.70,
                                        max_det=40, half=False, predictor=OrinPosePredictor if self.engine else None, verbose=False)[0]
             # Copy the small detection tensors once, before another thread enters the GPU.
             return result.cpu()
         finally:
+            if not urgent and self.full_timings is not None:
+                self.full_timings['gpu_wait_ms'] += 1000 * (acquired - waiting)
+                self.full_timings['full_pose_ms'] += 1000 * (time.monotonic() - acquired)
             with self.gpu:
                 self.busy = False
                 self.gpu.notify_all()
@@ -164,9 +170,17 @@ class SplitLocator(GuardedPilot):
                 self.cached_whole = None
         return Observation(work.quick.seq, work.quick.stamp, work.quick.gray, output)
 
-    def capture_full(self, native):
+    def capture_full(self, native, timings=None):
+        start = time.monotonic()
         with self.full_lock:
-            return self.detailed(native, rule=self.rule)
+            try:
+                if timings is not None:
+                    timings.update(full_lock_ms=1000 * (time.monotonic() - start),
+                                   gpu_wait_ms=0., full_pose_ms=0.)
+                self.full_timings = timings
+                return self.detailed(native, rule=self.rule)
+            finally:
+                self.full_timings = None
 
 
 def stationary_centers(origin,gray,points):

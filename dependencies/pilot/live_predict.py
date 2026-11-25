@@ -108,7 +108,10 @@ def center_near(gray,x,y):
     patch = gray[v-r:v+r+1,u-r:u+r+1]
     rim = np.concatenate((patch[0],patch[-1],patch[1:-1,0],patch[1:-1,-1]))
     bg = float(np.median(rim))
-    contrast = bg - float(np.percentile(patch[r-4:r+5,r-4:r+5],12))
+    # The 12th percentile of this fixed 9x9 patch interpolates ranks 9 and 10.
+    central = np.partition(patch[r-4:r+5, r-4:r+5].ravel(), (9, 10))
+    low, high = float(central[9]), float(central[10])
+    contrast = bg - (high - (high - low) * (1 - (0.12 * 80 - 9)))
     if contrast<15:
         return None
     mask = (patch < bg-max(11,contrast*.37)).astype("uint8")

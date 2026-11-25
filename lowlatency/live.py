@@ -48,7 +48,7 @@ class Live:
         self.generation = 0
         self.last_ref = -1e9
         self.last_search = None
-        self.timings = {k:deque(maxlen=500) for k in ('quick_ms','refine_ms','render_ms','input_ms','pose_ms')}
+        self.timings = {k:deque(maxlen=500) for k in ('quick_ms','refine_ms','render_ms','input_ms','pose_ms','raw_fetch_ms','full_lock_ms','gpu_wait_ms','full_pose_ms','reference_ms','local_search_ms')}
         self.counts = dict(native=0, refined=0, shown=0, video=0, requests=0)
 
     def awake(self):
@@ -133,8 +133,8 @@ class Live:
                               and np.median([np.linalg.norm(np.subtract(signature[k],self.last_search[k])) for k in common])<2)
                     interval=2.15 if same else (.55 if side!='U' else 1.2)
                     if (refined is None or need) and not self.refining and now-self.last_ref >= interval:
-                        # Replace a pending request with the newest native image. Never accumulate a queue.
-                        self.pending = (generation, work)
+                        # The worker acquires its own native frame. Retain only the scene generation.
+                        self.pending = generation
                         self.last_search = signature
                     self.changed.notify_all()
             except ERRORS as error:
@@ -147,17 +147,18 @@ class Live:
             with self.changed:
                 if not self.changed.wait_for(lambda:self.pending is not None or self.stop.is_set(), timeout=.4): continue
                 if self.stop.is_set(): return
-                generation, work = self.pending; self.pending = None
+                generation = self.pending; self.pending = None
                 self.refining = True; start = self.last_ref = time.monotonic()
             try:
                 seq,native=self.camera_source()
+                details = {'raw_fetch_ms': 1000 * (time.monotonic() - start)}
                 with self.changed:
                     if generation != self.generation: continue
                     source_stamp = self.stamps.get(seq,start)
                 # JPEG anchors and native captures can have different camera sequence IDs.
                 # Keep the refinement on the true source image and recheck before transfer.
                 native_gray=cv2.cvtColor(cv2.resize(native,SIZE,interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2GRAY)
-                result=Observation(seq,source_stamp,native_gray,self.model.capture_full(native))
+                result=Observation(seq,source_stamp,native_gray,self.model.capture_full(native, details))
                 if generation != previous_generation:
                     continuity.previous = None
                 previous_generation = generation
@@ -166,6 +167,8 @@ class Live:
                     if generation == self.generation and self.awake():
                         self.refined = result
                         self.counts['refined'] += 1
+                        for name, value in details.items():
+                            self.timings[name].append(value)
                         self.timings['refine_ms'].append(1000*(time.monotonic()-start))
                         self.changed.notify_all()
             except ERRORS as error:
@@ -219,7 +222,7 @@ class Live:
                         timings={k:[round(float(x),1) for x in np.percentile(v,(50,95))] for k,v in self.timings.items() if v})
 
     def capture(self):
-        seq, image = camera(); height,width = image.shape[:2]
+        seq, image = self.camera_source(); height,width = image.shape[:2]
         out = self.model.capture_full(image)
         points = [dict(id=p['id'],group=self.model.groups[p['id']],method=p['method'],
                        x=(p['x']+.5)*width/450-.5,y=(p['y']+.5)*height/800-.5) for p in out['points']]
