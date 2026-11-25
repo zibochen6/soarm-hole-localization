@@ -43,7 +43,7 @@ while time.monotonic()<end:
             raise ValueError('unexpected preview backend')
         with urlopen(base+'/video',timeout=3) as r:
             seq=int(r.headers['X-Camera-Seq'])
-            if r.headers['X-SOARM-Hole-Model']=='v7-rt-fp32' and r.read(2)==b'\xff\xd8' and previous is not None and seq>previous:
+            if r.headers['X-SOARM-Hole-Model']=='v7-rt-fp32' and r.read(2)==b'\xff\xd8' and previous is not None and seq>previous and status['counts']['native']>0:
                 sys.exit(0)
             previous=seq
     except (OSError,ValueError,KeyError,TypeError):
