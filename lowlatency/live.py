@@ -23,11 +23,12 @@ HERE = Path(__file__).resolve().parent
 ERRORS = (OSError, ValueError, RuntimeError, cv2.error, EOFError, struct.error, HTTPException)
 
 
-def gray_preview(jpeg):
-    gray = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_GRAYSCALE)
-    if gray is None or gray.shape[0]*9 != gray.shape[1]*16:
+def decode_preview(jpeg):
+    image = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+    if image is None or image.shape[0] * 9 != image.shape[1] * 16:
         raise ValueError('Invalid preview geometry')
-    return cv2.resize(gray, SIZE, interpolation=cv2.INTER_AREA)
+    small = cv2.resize(image, SIZE, interpolation=cv2.INTER_AREA) if image.shape[1] != SIZE[0] else image
+    return image, small, cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
 
 
 class Live:
@@ -37,7 +38,7 @@ class Live:
         self.changed = threading.Condition()
         self.stop = threading.Event()
         self.stream_id = uuid.uuid4().hex
-        self.packet = self.overlay = self.compatible = None
+        self.packet = self.overlay = self.compatible = self.decoded = None
         self.anchors = deque(maxlen=12)
         self.stamps = {}
         self.last_request = 0.
@@ -82,7 +83,7 @@ class Live:
         with self.changed:
             if self.packet and (seq < self.packet[1] or now-self.packet[2] > 1):
                 self.reset_scene(); self.view = 'U'; self.stamps.clear(); self.stream_id = uuid.uuid4().hex
-                self.overlay = self.compatible = None
+                self.overlay = self.compatible = self.decoded = None
             if self.packet and seq == self.packet[1]: return
             self.version += 1
             self.packet = (self.version, seq, now, jpeg, self.stream_id)
@@ -99,22 +100,25 @@ class Live:
             try:
                 start = time.monotonic()
                 with self.changed:
-                    if not self.changed.wait_for(lambda:self.packet and self.packet[1]!=last,timeout=.3):
+                    if not self.changed.wait_for(lambda: self.decoded is not None, timeout=.3):
                         continue
-                    _,seq,stamp,jpeg,stream_id=self.packet
-                last=seq
-                image=cv2.imdecode(np.frombuffer(jpeg,np.uint8),cv2.IMREAD_COLOR)
-                if image is None:continue
-                acquired=time.monotonic()
-                work=self.model.prepare(seq,stamp,image,continuous=True)
+                    seq, stamp, stream_id, planes = self.decoded
+                    self.decoded = None
+                if last != stream_id:
+                    self.model.pixel_reference = None
+                last = stream_id
+                acquired = time.monotonic()
+                work = self.model.prepare(seq, stamp, planes[0], continuous=True, planes=planes[1:])
+                quick, missing, pose_ms = work.quick, work.missing, work.pose_ms
+                del work, planes
                 with self.changed:
                     if stream_id != self.stream_id: continue
-                    side = work.quick.output['side']
+                    side = quick.output['side']
                     if side != self.view:
                         self.reset_scene(); self.view = side
                     refined = self.refined
                     generation = self.generation
-                anchor = combine(work.quick, refined, self.model.groups)
+                anchor = combine(quick, refined, self.model.groups)
                 now = time.monotonic()
                 with self.changed:
                     if generation != self.generation: continue
@@ -122,10 +126,10 @@ class Live:
                     self.counts['native'] += 1
                     self.timings['input_ms'].append(1000*(acquired-start))
                     self.timings['quick_ms'].append(1000*(now-start))
-                    self.timings['pose_ms'].append(work.pose_ms)
+                    self.timings['pose_ms'].append(pose_ms)
                     confirmed = {p['id'] for p in anchor.output['points']}
-                    need = bool(work.missing-confirmed) or (refined is not None and work.missing and now-refined.stamp > .8)
-                    signature={p['id']:(p['x'],p['y']) for p in work.quick.output['points']}
+                    need = bool(missing-confirmed) or (refined is not None and missing and now-refined.stamp > .8)
+                    signature={p['id']:(p['x'],p['y']) for p in quick.output['points']}
                     same=False
                     if self.last_search:
                         common=signature.keys() & self.last_search.keys()
@@ -182,14 +186,24 @@ class Live:
             with self.changed:
                 if not self.changed.wait_for(lambda:self.packet and self.packet[0]!=last,timeout=.4): continue
                 last, seq, stamp, jpeg, stream_id = self.packet
+            started = time.monotonic()
+            try:
+                planes = decode_preview(jpeg)
+            except ERRORS:
+                continue
+            with self.changed:
+                if stream_id != self.stream_id:
+                    continue
+                self.decoded = (seq, stamp, stream_id, planes)
+                self.changed.notify_all()
                 anchor = next((a for a in reversed(self.anchors) if a.seq <= seq and 0 <= stamp-self.stamps.get(a.seq,a.stamp) <= .45), None)
                 key_stamp = self.stamps.get(anchor.seq) if anchor else None
                 generation = self.generation
-            started = time.monotonic(); side = 'U'; points = []; key = None
+            side = 'U'; points = []; key = None
             if anchor:
                 key = anchor.seq
                 try:
-                    points = anchor.output['points'] if key == seq else verified_transfer(anchor.gray, gray_preview(jpeg), anchor.output['points'])
+                    points = anchor.output['points'] if key == seq else verified_transfer(anchor.gray, planes[2], anchor.output['points'])
                     if points: side=anchor.output['side']
                 except ERRORS: points=[]
             age = round(1000*(stamp-key_stamp),1) if key_stamp is not None else None
