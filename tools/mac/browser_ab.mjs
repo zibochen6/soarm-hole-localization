@@ -5,6 +5,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {withChrome} from './chrome.mjs';
 
 const seconds=Number(process.env.SOARM_BENCH_SECONDS || 30);
+const warmSeconds=Number(process.env.SOARM_BENCH_WARMUP || 8);
+if(!Number.isInteger(warmSeconds)||warmSeconds<0||warmSeconds>60)throw Error('Warm-up must be 0 to 60 seconds');
 if(!Number.isInteger(seconds)||seconds<5||seconds>35)throw Error('Set 5 to 35 seconds');
 const ports = process.argv.slice(2).map(Number);
 if (!ports.length || ports.some(p => !Number.isInteger(p) || p < 1 || p > 65535)) throw Error('Pass forwarded ports in measurement order');
@@ -74,6 +76,9 @@ await withChrome(async ({send,evaluate})=>{
     for(let n=0;n<150&&!ready;n++){await delay(120);ready=await evaluate("!!document.querySelector('#ids button')").catch(()=>false)}
     if(!ready&&!await evaluate("!!document.querySelector('#cam').dataset.seq"))
       throw Error('No live camera frame at '+base);
+    await delay(warmSeconds*1000);
+    const warmed=await (await fetch(base+'/status')).json();
+    if(!warmed.counts.native || !warmed.counts.refined)throw Error('Both model paths must run before a steady-state sample');
     const before=await clock(base),source=observeSource((performance.timeOrigin+performance.now()-before.offset)/1000-.1);
     const stationURL=process.env.SOARM_STATION_URL;
     const station=async()=>stationURL ? (await (await fetch(stationURL+'/status')).json()).counts.requests : null;
@@ -96,7 +101,7 @@ await withChrome(async ({send,evaluate})=>{
     const gaps=page.paints.slice(1).map((r,n)=>r.t-page.paints[n].t);
     sourceWindow.sort((a,b)=>a-b);
     const sourceGaps=sourceWindow.slice(1).map((v,n)=>1000*(v-sourceWindow[n]));
-    const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_coverage:+(anchor.length/page.frames.length).toFixed(3),anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),max_frame_gap_ms:percentile(gaps,1),source_gap_p95_ms:percentile(sourceGaps,.95),max_source_gap_ms:percentile(sourceGaps,1),oldest_hole_p95_ms:percentile(oldest,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
+    const row={round:i+1,port,revision:endStatus.revision||'baseline',seconds:+elapsed.toFixed(2),warmup_seconds:warmSeconds,source_fps:+(sourceWindow.length/elapsed).toFixed(2),rendered_fps:+(page.paints.length/elapsed).toFixed(2),canvas_frames:page.frames.length,paint_frames:page.paints.length,blank_first:page.frames.filter(f=>f.blankFirst).length,anchor_pairs:anchor.length,anchor_coverage:+(anchor.length/page.frames.length).toFixed(3),anchor_p95_ms:percentile(anchor,.95),preview_p95_ms:percentile(preview,.95),frame_gap_p95_ms:percentile(gaps,.95),max_frame_gap_ms:percentile(gaps,1),source_gap_p95_ms:percentile(sourceGaps,.95),max_source_gap_ms:percentile(sourceGaps,1),oldest_hole_p95_ms:percentile(oldest,.95),clock_bound_ms:+(Math.max(before.rtt,after.rtt)/2+Math.abs(before.offset-after.offset)/2).toFixed(2),browser_stage_p95_ms:Object.fromEntries(Object.entries(page.parts).map(([k,v])=>[k,percentile(v,.95)])),server:endStatus.timings,station_requests:stationStart===null?null:(await station())-stationStart,refinements:endStatus.counts.refined-startStatus.counts.refined};
     report.push(row);await writeFile(join(output,'round-'+(i+1)+'.json'),JSON.stringify({row,page,stamps,before,after}));await writeFile(join(output,'browser-ab.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(row));
   }
 });
