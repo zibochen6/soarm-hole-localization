@@ -112,6 +112,8 @@ def replay(model, mode):
         if mode=='candidate':
             stream=Live(model,source)
             actions=(stream.quick,stream.refine,stream.render)
+            if hasattr(stream, 'reconcile'):
+                actions=(*actions,stream.reconcile)
             if hasattr(stream, 'infer_preview'):
                 actions=(stream.infer_preview,*actions)
         else:

@@ -46,13 +46,13 @@ class Live:
         self.stamps = {}
         self.last_request = 0.
         self.version = self.delivery = 0
-        self.refined = self.pending = None
+        self.refined = self.pending = self.pending_merge = None
         self.refining = False
         self.view = 'U'
         self.generation = 0
         self.last_ref = -1e9
         self.last_search = None
-        self.timings = {k:deque(maxlen=500) for k in ('quick_ms','refine_ms','render_ms','input_ms','pose_ms','raw_fetch_ms','full_lock_ms','gpu_wait_ms','full_pose_ms','reference_ms','local_search_ms')}
+        self.timings = {k:deque(maxlen=500) for k in ('quick_ms','refine_ms','render_ms','input_ms','pose_ms','raw_fetch_ms','full_lock_ms','gpu_wait_ms','full_pose_ms','reference_ms','local_search_ms','merge_ms')}
         self.counts = dict(native=0, refined=0, shown=0, video=0, requests=0)
 
     def awake(self):
@@ -61,7 +61,7 @@ class Live:
     def reset_scene(self):
         # Called inside changed, also when the camera counter restarts.
         self.generation += 1
-        self.pending = self.refined = self.progress = None
+        self.pending = self.pending_merge = self.refined = self.progress = None
         self.anchors.clear()
         self.last_search = None
         self.last_ref = -1e9
@@ -124,16 +124,48 @@ class Live:
                     if side != self.view:
                         self.reset_scene(); self.view = side
                     refined = self.refined
-                    generation = self.generation
-                anchor = combine(quick, refined, self.model.groups)
-                now = time.monotonic()
-                with self.changed:
-                    if generation != self.generation: continue
-                    self.anchors.append(anchor)
+                    # Direct points were measured on this preview. A ready native
+                    # result for the same frame can be used without any transfer.
+                    ready = refined if refined is not None and refined.seq == seq else quick
+                    self.anchors.append(ready)
+                    self.pending_merge = (self.generation, quick, refined, missing, ready)
+                    now = time.monotonic()
                     self.counts['native'] += 1
                     self.timings['input_ms'].append(1000*(acquired-start))
                     self.timings['quick_ms'].append(1000*(now-start))
                     self.timings['pose_ms'].append(pose_ms)
+                    self.changed.notify_all()
+            except ERRORS as error:
+                print('quick', str(error)[:120], flush=True); self.stop.wait(.12)
+
+    def reconcile(self):
+        # Transferring supplementary native holes can require two optical-flow
+        # solves. Only one queued preview can wait behind the current solve.
+        while not self.stop.is_set():
+            with self.changed:
+                self.changed.wait_for(lambda: self.pending_merge is not None or self.stop.is_set(), timeout=.4)
+                if self.stop.is_set():
+                    return
+                if self.pending_merge is None:
+                    continue
+                generation, quick, refined, missing, ready = self.pending_merge
+                self.pending_merge = None
+            started = time.monotonic()
+            try:
+                anchor = combine(quick, refined, self.model.groups)
+                now = time.monotonic()
+                with self.changed:
+                    if generation != self.generation:
+                        continue
+                    # A late solve may improve an older anchor. Preserve camera order
+                    # and never overwrite a more recent independent measurement.
+                    if anchor is not ready:
+                        for index in range(len(self.anchors) - 1, -1, -1):
+                            if self.anchors[index] is ready:
+                                self.anchors[index] = anchor
+                                break
+                    self.timings['merge_ms'].append(1000*(now-started))
+                    side = quick.output['side']
                     confirmed = {p['id'] for p in anchor.output['points']}
                     need = bool(missing-confirmed) or (refined is not None and missing and now-refined.stamp > .8)
                     signature={p['id']:(p['x'],p['y']) for p in quick.output['points']}
@@ -144,12 +176,11 @@ class Live:
                               and np.median([np.linalg.norm(np.subtract(signature[k],self.last_search[k])) for k in common])<2)
                     interval=2.15 if same else (.55 if side!='U' else 1.2)
                     if (refined is None or need) and not self.refining and now-self.last_ref >= interval:
-                        # The worker acquires its own native frame. Retain only the scene generation.
                         self.pending = generation
                         self.last_search = signature
                     self.changed.notify_all()
             except ERRORS as error:
-                print('quick', str(error)[:120], flush=True); self.stop.wait(.12)
+                print('reconcile', str(error)[:120], flush=True); self.stop.wait(.12)
 
     def refine(self):
         continuity = BoardContinuity(self.model.groups)
@@ -307,6 +338,6 @@ if __name__=='__main__':
     server = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('SOARM_PORT','18781'))),Handler)
     server.stream=stream
     server.model_version={'pose.engine':'v7-rt-fp16','pose-fp32.engine':'v7-rt-fp32'}.get(model.backend,'v7-rt-pytorch')
-    for fn in (stream.read, stream.quick, stream.refine, stream.render): threading.Thread(target=fn,daemon=True).start()
+    for fn in (stream.read, stream.quick, stream.reconcile, stream.refine, stream.render): threading.Thread(target=fn,daemon=True).start()
     try: server.serve_forever()
     finally: stream.stop.set(); server.server_close()
