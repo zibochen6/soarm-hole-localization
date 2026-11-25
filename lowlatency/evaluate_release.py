@@ -70,7 +70,14 @@ def replay(model, mode):
     archive=defaultdict(list)
     for row in ev.load(ROOT/'review/replay.json'):archive[row['scene']].append(row)
     result=[]
+    completed=set()
     for scene,title,frames,_ in clips():
+        # Operators can collect new clips while a frozen release is being scored.
+        if scene not in archive:
+            continue
+        if scene in completed:
+            raise ValueError(f'Duplicate acceptance scene {scene}')
+        completed.add(scene)
         records=archive[scene]
         # Encode each unique archived input before the timed portion to preserve recorded frame intervals.
         # Small archived frames already encode the historic capture resolution.
@@ -131,7 +138,7 @@ def replay(model, mode):
             out=seen.get(int(r['seq']),EMPTY)
             result.append(dict(scene=scene,seq=r['seq'],data=compact(out),rendered=int(r['seq']) in seen))
         print(mode,scene,len(records),'shown',sum(bool(x['data']['points']) for x in result[-len(records):]),flush=True)
-    assert len(result)==1069
+    assert completed==set(archive) and len(result)==1069
     ev.dump(HERE/(mode+'-video.json'),result)
 
 
