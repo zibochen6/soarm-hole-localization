@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-11-24T07:46:24.154536+00:00",
+  "sha256": {
+    "best.pt": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b",
+    "schema.json": "67e73eba3dce9d244ade0d747e6e957240bf3ab5240f6f4cee49bbc859fdb1a6",
+    "runtime/v7_predict.py": "dc559482a1c500809de59bb58247917e80642598cf8acfe44d927de51dae4d06",
+    "runtime/layout.json": "b12c03fd3a968abea4396125cc60e6e56558b3bdd850ad02a0cec72ee751e128",
+    "runtime/guard.py": "9426999c7f3c3d6159892595c69b1e53a56950e1c26d892d2a11d229bed01aa5",
+    "runtime/continuity.py": "c38abdd33a678779b9162613a441354a684d64521957d60176bb832eea2af0ae",
+    "runtime/shadow_web.py": "87c9051d591de9dae5cd97c6360c5b7c4c14ed25af476f3e2a30b74aee777faf",
+    "selection.json": "dd43b344a54a3480339d34769aa3658496ecb450d79bf4edba8fd9f83837d03e",
+    "guard-selection.json": "7b47cba4a16523b94e0e37d53c66c2ae48065b02a312d582e9f74ec53aa9624c",
+    "manifest.json": "a928ad5eb9bafdc4f10f1f1ba1e6351ddfa144b26d819ffc47d7581939b5ff9b"
+  }
+}

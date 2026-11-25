@@ -1,0 +1,6 @@
+{
+  "candidate_lock": "b084d501b73bf39840a12b911abace40fab6983b9b25dd686960a0408dfb876e",
+  "benchmark_runner": "b77a60347b36f574d520d051a6b1d58d52394d75a94cb84ffcfb5aa2eda8ad19",
+  "created_utc": "2026-11-24T07:50:49.633075+00:00",
+  "change": "Reuse the camera JPEG preview; run the frozen locator on exact native frames with sequence-aware tracking."
+}

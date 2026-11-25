@@ -1,0 +1,100 @@
+{
+  "as_of": "2026-11-25",
+  "image_id": "sha256:19d0ad6e354d1d21c8a6e34c7ef37e5a0f1e21e6ddcac7449639ea4fdc211069",
+  "command": [
+    "/opt/venv/bin/python",
+    "-u",
+    "lowlatency/live.py"
+  ],
+  "mounts": [
+    [
+      "~/workspace/soarm-hole-v7-20261124",
+      "/work",
+      false
+    ],
+    [
+      "~/workspace/soarm-hole-v7-20261124/lowlatency",
+      "/work/lowlatency",
+      true
+    ],
+    [
+      "~/workspace/soarm-hole-v6-20261124",
+      "/v6",
+      false
+    ],
+    [
+      "~/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/track.py",
+      "/pilot/track.py",
+      false
+    ],
+    [
+      "~/workspace/soarm-hole-v7-20261124/lowlatency/scoped_predict.py",
+      "/work/runtime/v7_predict.py",
+      false
+    ],
+    [
+      "~/workspace/soarm-hole-v6-20261124/support",
+      "/v5",
+      false
+    ],
+    [
+      "~/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/live_predict.py",
+      "/pilot/live_predict.py",
+      false
+    ],
+    [
+      "~/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/left_plates.py",
+      "/pilot/left_plates.py",
+      false
+    ],
+    [
+      "~/workspace/soarm-screw-inspection/data-collection/photo-sessions/20261123-144541-f5bc8514",
+      "/work/source-photos",
+      false
+    ],
+    [
+      "~/workspace/soarm-hole-v7-20261124/lowlatency/schema.json",
+      "/work/schema.json",
+      false
+    ],
+    [
+      "~/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1",
+      "/pilot",
+      false
+    ],
+    [
+      "~/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/locator.py",
+      "/pilot/locator.py",
+      false
+    ]
+  ],
+  "environment": [
+    "OMP_NUM_THREADS=2",
+    "SOARM_PILOT=/pilot",
+    "SOARM_SUPPORT=/v5",
+    "SOARM_PORT=18781",
+    "SOARM_ENGINE=/work/lowlatency/engine/pose-fp32.engine",
+    "OPENBLAS_NUM_THREADS=2",
+    "SOARM_V6=/v6"
+  ],
+  "nvidia_runtime": "nvidia",
+  "nano_cpus": 4000000000,
+  "restart": "unless-stopped",
+  "camera": {
+    "native": 18769,
+    "preview": 18770,
+    "active_source_directory": ".soarm-trial-test.bkhkZjh7"
+  },
+  "sha256": {
+    "best.pt": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b",
+    "lowlatency/engine/pose-fp32.engine": "fcdaa6713c4932feab1686108b4438d1657f3eecd150810f6f70f8bfeb9d01ff",
+    "lowlatency/start.sh": "c01ad7b064a2f807213f8b4423db2d38cd4c0ef505e34778d5e57caeaf6c260e",
+    "lowlatency/live.py": "0dbd80e5a70dd034392368b5241f5760440b91433c0bedef6216f039843feb56",
+    "lowlatency/live.html": "67aa1787fdda71e8d0de098d5d54a346f9aab492958d05054ffb81c4a554b92c",
+    "lowlatency/scoped_predict.py": "1cd7a14cd43de938592db586b2884a2d0fcaf74ba687bb9c5b252e0486b6c7ce",
+    "lowlatency/split_locator.py": "9cffafb18177103fa92563d823f31a9772b1d40376fa8267333e66ceaec2a4f1",
+    "runtime/shadow_web.py": "b77a60347b36f574d520d051a6b1d58d52394d75a94cb84ffcfb5aa2eda8ad19",
+    "candidate-lock.json": "b084d501b73bf39840a12b911abace40fab6983b9b25dd686960a0408dfb876e",
+    "runtime-lock.json": "7c8f5ac9908d0a9da9e3f7fcb19681a36cc14f1493e0eee5397f3c8652f899c0"
+  }
+}

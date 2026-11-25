@@ -1,0 +1,26 @@
+path: /work/pose-data
+train: images/train
+val: images/val
+test: images/test
+kpt_shape:
+- 5
+- 3
+names:
+  0: L_G01
+  1: L_G02
+  2: L_G03
+  3: L_G04
+  4: L_G05
+  5: L_G06
+  6: L_G07
+  7: L_G08
+  8: L_G09
+  9: R_G01
+  10: R_G02
+  11: R_G03
+  12: R_G04
+  13: R_G05
+  14: R_G06
+  15: R_G07
+  16: R_G08
+  17: R_G09
