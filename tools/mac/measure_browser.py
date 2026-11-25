@@ -2,6 +2,7 @@
 import bisect
 import json
 import math
+import os
 import statistics
 import subprocess
 import sys
@@ -11,7 +12,9 @@ from urllib.request import urlopen
 
 HERE=Path(__file__).resolve().parent
 port=int(sys.argv[1])
-host='seeed@192.168.3.166'
+OUT=Path(os.environ.get('SOARM_BENCH_OUTPUT', Path.cwd())).resolve()
+OUT.mkdir(parents=True,exist_ok=True)
+host=os.environ.get('SOARM_HOST','seeed@192.168.3.166')
 def calibrate():
     samples=[]
     for _ in range(20):
@@ -29,16 +32,16 @@ record=f'python3 workspace/soarm-hole-v7-20261124/lowlatency/source_clock.py 48 
 with subprocess.Popen(ssh+[record],stdin=subprocess.DEVNULL) as observer:
     try:
         before=calibrate()
-        with (HERE/'browser_samples.mjs').open('rb') as script:
-            subprocess.run(['ego-browser','nodejs'],stdin=script,check=True,timeout=65)
+        script=(HERE/'browser_samples.mjs').read_text().replace('__SOARM_BENCH_OUTPUT__', json.dumps(str(OUT)))
+        subprocess.run(['ego-browser','nodejs'],input=script,text=True,check=True,timeout=65)
         after=calibrate()
         if observer.wait(timeout=55):raise RuntimeError('Jetson preview clock observer failed')
     finally:
         if observer.poll() is None:observer.kill()
 source=subprocess.run(ssh+['cat '+remote_data],capture_output=True,check=True,timeout=10).stdout
 times={int(s):v*1000 for s,v in json.loads(source).items()}
-(HERE/f'source-stamps-{port}.json').write_bytes(source)
-samples=json.loads((HERE/f'browser-{port}.json').read_text())
+(OUT/f'source-stamps-{port}.json').write_bytes(source)
+samples=json.loads((OUT/f'browser-{port}.json').read_text())
 assert samples and all(r['visible'] and not r['bad'] for r in samples)
 frames={}
 for r in samples:
@@ -64,7 +67,7 @@ for s,(first,marks) in frames.items():
         label_lag.append(marks['t']-first['t'])
     elif len(late)<15:late.append(s)
 items=[v[0]['t'] for v in frames.values()]
-paints=json.loads((HERE/f'compositor-{port}.json').read_text())
+paints=json.loads((OUT/f'compositor-{port}.json').read_text())
 perceived=len({r['seq'] for r in paints}) if paints else 0
 render_time=(paints[-1]['t']-paints[0]['t'])/1000 if len(paints)>1 else 0
 oldest=[float(r['oldest']) for _,r in frames.values() if r and r.get('oldest') not in (None,'')]
@@ -74,5 +77,5 @@ report=dict(port=port,compositor_unique=perceived,compositor_fps=round((perceive
             preview_to_browser_ms=stats(video),paired_video=len(video),anchor_to_browser_ms=stats(anchor),anchors_timed=len(anchor),
             anchor_seq_exact=exact,with_points=sum(v[1] is not None for v in frames.values()),overlay_after_video_ms=stats(label_lag),
             clock_error_bound_ms=round(max(before[0],after[0])/2+abs(after[1]-before[1])/2,2),retired_in_output=0)
-(HERE/f'timing-{port}.json').write_text(json.dumps(report,indent=2))
+(OUT/f'timing-{port}.json').write_text(json.dumps(report,indent=2))
 print(report)

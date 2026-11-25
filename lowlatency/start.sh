@@ -1,37 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
-trial=$(cd -- "$(dirname -- "$0")" && pwd)
-root=$(dirname -- "$trial")
-if [[ ${SOARM_SCOPED_BASELINE:-0} != 1 && -s "$trial/engine/pose-fp32.engine" ]]; then
-  SOARM_ENGINE=${SOARM_ENGINE-/work/lowlatency/engine/pose-fp32.engine}
+code=$(cd -- "$(dirname -- "$0")/.." && pwd)
+data=${SOARM_DATA_ROOT:-"$HOME/workspace/soarm-hole-v7-20261124"}
+if [[ ${SOARM_SCOPED_BASELINE:-0} == 1 || (${SOARM_ENGINE+x} && ${SOARM_ENGINE:-} != */pose-fp32.engine) ]]; then
+  exec bash "$code/deploy/start-legacy.sh" "$@"
 fi
-if [[ ${SOARM_ENGINE:-} == */pose-fp32.engine ]]; then
-  name=${SOARM_CONTAINER:-soarm-hole-v7-realtime-fp32}
-elif [[ -n ${SOARM_ENGINE:-} ]]; then
-  name=${SOARM_CONTAINER:-soarm-hole-v7-realtime-fp16}
-else
-  name=${SOARM_CONTAINER:-soarm-hole-v7-lowlatency}
-fi
+revision=$(git -C "$code" rev-parse HEAD 2>/dev/null || cat "$code/.soarm-revision")
 port=${SOARM_PORT:-18781}
-if docker container inspect "$name" >/dev/null 2>&1; then exec docker start "$name"; fi
-pilot="$HOME/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1"
-v6="$HOME/workspace/soarm-hole-v6-20261124"
-photos="$HOME/workspace/soarm-screw-inspection/data-collection/photo-sessions/20261123-144541-f5bc8514"
-mounts=()
-for f in live_predict.py left_plates.py locator.py track.py; do
-  mounts+=(-v "$pilot/releases/v6-l25-r2/runtime/$f:/pilot/$f:ro")
-done
-entry=lowlatency/live.py
-if [[ ${SOARM_SCOPED_BASELINE:-0} == 1 ]]; then
-  entry=runtime/shadow_web.py
-  mounts+=(-v "$trial/baseline.html:/pilot/live.html:ro")
+name=${SOARM_CONTAINER:-soarm-hole-v7-opt-${revision:0:12}-$port}
+if docker container inspect "$name" >/dev/null 2>&1; then
+  installed=$(docker inspect "$name" --format '{{index .Config.Labels "soarm.revision"}} {{index .Config.Labels "soarm.port"}}')
+  [[ "$installed" == "$revision $port" ]] || { echo "Container belongs to another release or port: $name" >&2; exit 1; }
+  exec docker start "$name"
 fi
-mounts+=(-v "$trial/schema.json:/work/schema.json:ro" -v "$trial/scoped_predict.py:/work/runtime/v7_predict.py:ro")
-engine=()
-if [[ -n ${SOARM_ENGINE:-} ]]; then engine+=(-e "SOARM_ENGINE=$SOARM_ENGINE"); fi
-exec docker run -d --name "$name" --restart unless-stopped --init --runtime=nvidia --network=host --cpus=4 --shm-size=256m \
-  --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e YOLO_CONFIG_DIR=/tmp/ultralytics \
-  -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e SOARM_PILOT=/pilot -e SOARM_SUPPORT=/v5 -e SOARM_V6=/v6 -e SOARM_PORT="$port" \
-  -v "$root:/work:ro" -v "$trial:/work/lowlatency" -v "$photos:/work/source-photos:ro" -v "$v6:/v6:ro" -v "$v6/support:/v5:ro" \
-  -v "$pilot:/pilot:ro" "${mounts[@]}" "${engine[@]}" -w /work --entrypoint /opt/venv/bin/python \
-  sha256:19d0ad6e354d1d21c8a6e34c7ef37e5a0f1e21e6ddcac7449639ea4fdc211069 -u "$entry"
+pilot=${SOARM_PILOT_ROOT:-"$HOME/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1"}
+mounts=()
+bind() { mounts+=(--mount "type=bind,src=$1,dst=$2,readonly"); }
+bind "$data" /work
+bind "$data/lowlatency" /artifacts
+bind "$code/lowlatency" /work/lowlatency
+bind "$code/runtime" /work/runtime
+bind "$code/lowlatency/scoped_predict.py" /work/runtime/v7_predict.py
+bind "$code/lowlatency/schema.json" /work/schema.json
+for f in selection.json guard-selection.json capture.py; do bind "$code/$f" "/work/$f"; done
+bind "$pilot" /pilot
+for f in live_web.py live_predict.py left_plates.py locator.py track.py; do bind "$code/dependencies/pilot/$f" "/pilot/$f"; done
+engine=$data/lowlatency/engine/pose-fp32.engine
+expected=fcdaa6713c4932feab1686108b4438d1657f3eecd150810f6f70f8bfeb9d01ff
+[[ -r "$engine" && $(sha256sum "$engine" | cut -d' ' -f1) == "$expected" ]] || { echo "Unexpected FP32 engine: $engine" >&2; exit 1; }
+exec docker run -d --name "$name" --restart "${SOARM_RESTART:-unless-stopped}" --init --runtime=nvidia --network=host --cpus=4 --shm-size=256m \
+  --label "soarm.revision=$revision" --label "soarm.port=$port" --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp -e YOLO_CONFIG_DIR=/tmp/ultralytics -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 \
+  -e SOARM_PILOT=/pilot -e SOARM_ENGINE=/artifacts/engine/pose-fp32.engine -e SOARM_REVIEW_RESULTS=/artifacts/results.json \
+  -e "SOARM_REVISION=$revision" -e "SOARM_PORT=$port" "${mounts[@]}" -w /work --entrypoint /opt/venv/bin/python \
+  sha256:19d0ad6e354d1d21c8a6e34c7ef37e5a0f1e21e6ddcac7449639ea4fdc211069 -u lowlatency/live.py

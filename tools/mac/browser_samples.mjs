@@ -37,7 +37,7 @@ await p.evaluate(()=>{
 await p.waitForFunction(()=>performance.now()>=window.soarmMeasureEnd,undefined,{timeout:44000});
 const frames=await p.evaluate(()=>window.soarmSamples);
 const fs=await import('node:fs/promises');
-const directory='/Users/chenzibo/data/project/Jetson/tmp/datasets/soarm-hole-v7/lowlatency';
+const directory=__SOARM_BENCH_OUTPUT__;
 await fs.writeFile(directory+'/browser-'+new URL(url).port+'.json',JSON.stringify(frames));
 const paints=await p.evaluate(()=>window.soarmCompositor);
 await fs.writeFile(directory+'/compositor-'+new URL(url).port+'.json',JSON.stringify(paints));

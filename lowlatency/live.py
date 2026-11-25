@@ -217,7 +217,7 @@ class Live:
 
     def status(self):
         with self.changed:
-            return dict(stream=self.stream_id, camera_seq=self.packet[1] if self.packet else None, counts=dict(self.counts),
+            return dict(revision=os.environ.get('SOARM_REVISION'), stream=self.stream_id, camera_seq=self.packet[1] if self.packet else None, counts=dict(self.counts),
                         backend=self.model.backend,
                         timings={k:[round(float(x),1) for x in np.percentile(v,(50,95))] for k,v in self.timings.items() if v})
 
@@ -246,6 +246,8 @@ class Handler(ExistingHandler):
         if url.path == '/status': return self.image_response('application/json',json.dumps(stream.status()).encode(),{})
         if url.path in ('/','/compare','/results.json'):
             path = HERE / {'/':'live.html','/compare':'compare.html','/results.json':'results.json'}[url.path]
+            if url.path == '/results.json':
+                path = Path(os.environ.get('SOARM_REVIEW_RESULTS', path))
             if not path.is_file(): return self.send_error(404)
             return self.image_response('application/json' if path.suffix=='.json' else 'text/html; charset=utf-8',path.read_bytes(),{})
         if url.path.startswith('/sample/'):
