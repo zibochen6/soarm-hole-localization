@@ -28,7 +28,7 @@ if "$release"; then
   bind "$data/lowlatency/engine" /engines
   for f in "$code"/dependencies/pilot/*.py; do bind "$f" "/pilot/$(basename -- "$f")"; done
   for f in evaluate.py train.py; do bind "$code/dependencies/v5/$f" "/v5/$f"; done
-  mounts+=(-e SOARM_ENGINE=/engines/pose-fp32.engine)
+  mounts+=(-e SOARM_ENGINE=/engines/pose-fp32.engine -e SOARM_PREVIEW_ENGINE=/engines/pose.engine)
 else
   mounts+=(--mount "type=bind,src=$data,dst=/work")
   for f in live_predict.py left_plates.py locator.py track.py; do bind "$pilot/releases/v6-l25-r2/runtime/$f" "/pilot/$f"; done

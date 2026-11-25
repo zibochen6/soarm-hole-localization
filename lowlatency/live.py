@@ -253,7 +253,7 @@ class Live:
     def status(self):
         with self.changed:
             return dict(revision=os.environ.get('SOARM_REVISION'), stream=self.stream_id, camera_seq=self.packet[1] if self.packet else None, counts=dict(self.counts),
-                        backend=self.model.backend,
+                        backend=self.model.backend, preview_backend=self.model.preview_backend,
                         timings={k:[round(float(x),1) for x in np.percentile(v,(50,95))] for k,v in self.timings.items() if v})
 
     def capture(self):

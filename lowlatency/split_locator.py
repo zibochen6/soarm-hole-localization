@@ -10,6 +10,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / 'runtime'), os.environ.get('SOARM_PILOT', '/pilot'), str(ROOT)]
@@ -55,6 +56,13 @@ class SplitLocator(GuardedPilot):
             self.pose.task = 'pose'
             self.pose.overrides['task'] = 'pose'
 
+        preview = os.environ.get('SOARM_PREVIEW_ENGINE') if self.engine else None
+        self.preview = YOLO(preview, task='pose') if preview else self.pose
+        if preview:
+            self.preview.task = 'pose'
+            self.preview.overrides['task'] = 'pose'
+        self.preview_backend = Path(preview).name if preview else self.backend
+
     def run_pose(self, image, urgent):
         waiting = time.monotonic()
         with self.gpu:
@@ -68,7 +76,8 @@ class SplitLocator(GuardedPilot):
                     self.urgent -= 1
         acquired = time.monotonic()
         try:
-            result = self.pose.predict(image, device=self.device, imgsz=640, conf=.22, iou=.70,
+            predictor = self.preview if urgent else self.pose
+            result = predictor.predict(image, device=self.device, imgsz=640, conf=.22, iou=.70,
                                        max_det=40, half=False, predictor=OrinPosePredictor if self.engine else None, verbose=False)[0]
             # Copy the small detection tensors once, before another thread enters the GPU.
             return result.cpu()
@@ -169,7 +178,7 @@ class SplitLocator(GuardedPilot):
 
     def refine(self, work):
         with self.full_lock:
-            self.cached_whole = work
+            self.cached_whole = work if self.preview is self.pose else None
             try:
                 output = self.detailed(work.native, rule=self.rule)
             finally:
