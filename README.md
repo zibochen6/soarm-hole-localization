@@ -27,6 +27,7 @@ ssh seeed@192.168.3.166 '~/workspace/soarm-hole-v7-20261124/lowlatency/start.sh'
 ```sh
 export SOARM_DATA_ROOT="$HOME/workspace/soarm-hole-v7-20261124"
 export SOARM_PILOT_ROOT="$HOME/workspace/soarm-screw-inspection/data-collection/pilots/hole-v1"
+python3 tools/review/verify_station_assets.py --photos --release "$(git rev-parse HEAD)"
 SOARM_PORT=18841 SOARM_CONTAINER=soarm-clone-check SOARM_RESTART=no ./lowlatency/start.sh
 python3 tools/review/smoke_live.py http://127.0.0.1:18841 --captures 1
 docker rm -f soarm-clone-check
