@@ -1,17 +1,15 @@
 // Compare alternating releases without sharing tabs, camera queues or a desktop profile.
-import {spawn} from 'node:child_process';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {withChrome} from './chrome.mjs';
 
 const seconds=Number(process.env.SOARM_BENCH_SECONDS || 30);
 if(!Number.isInteger(seconds)||seconds<5||seconds>35)throw Error('Set 5 to 35 seconds');
-const observerCode=await readFile(new URL('../../lowlatency/source_clock.py',import.meta.url),'utf8');
 const ports = process.argv.slice(2).map(Number);
 if (!ports.length || ports.some(p => !Number.isInteger(p) || p < 1 || p > 65535)) throw Error('Pass forwarded ports in measurement order');
 const output = process.env.SOARM_BENCH_OUTPUT || 'bench-output';
-const host = process.env.SOARM_HOST || 'seeed@192.168.3.166';
+const sourceURL = process.env.SOARM_CLOCK_URL || 'http://127.0.0.1:23884';
 await mkdir(output, {recursive:true});
 const percentile = (values, p) => values.length ? +[...values].sort((a,b)=>a-b)[Math.ceil(values.length*p)-1].toFixed(2) : null;
 async function clock(base) {
@@ -24,30 +22,10 @@ async function clock(base) {
   }
   return samples.sort((a,b)=>a.rtt-b.rtt)[0];
 }
-function observeSource() {
-  const child=spawn('ssh',['-T','-o','BatchMode=yes','-o','ClearAllForwardings=yes','-o','ForwardAgent=no','-o','ForwardX11=no',host,'python3 -u - '+(seconds+6)+' --stream'],{stdio:['pipe','pipe','inherit']});
-  child.stdin.end(observerCode);
-  return new Promise((resolve,reject)=>{
-    let pending='',done=false;
-    const stamps={};
-    const finish=(err)=>{
-      if(done)return;
-      done=true;clearTimeout(timer);child.kill();
-      if(err)reject(err);else resolve(stamps);
-    };
-    const timer=setTimeout(()=>finish(Error('Source clock timed out')),1000*(seconds+22));
-    child.stdout.on('data',part=>{
-      pending+=part.toString();
-      const rows=pending.split('\n');pending=rows.pop();
-      for(const row of rows){
-        if(row==='END'){finish();return}
-        const [seq,stamp]=row.split(' ');
-        if(!/^\d+$/.test(seq)||!Number.isFinite(+stamp)){finish(Error('Invalid source timestamp'));return}
-        stamps[seq]=+stamp;
-      }
-    });
-    child.on('error',finish);child.on('close',()=>{if(!done)finish(Error('Source clock ended early'))});
-  });
+async function observeSource() {
+  const response=await fetch(sourceURL+'/samples/'+(seconds+6),{signal:AbortSignal.timeout(1000*(seconds+18))});
+  if(!response.ok)throw Error('Source clock returned '+response.status);
+  return response.json();
 }
 function samplePage(duration) {
   return new Promise(resolve=>{
