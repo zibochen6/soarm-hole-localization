@@ -6,6 +6,7 @@ import os
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from urllib.request import urlopen
@@ -27,18 +28,19 @@ def stats(xs):
     if not xs: return None
     xs=sorted(xs);return [round(statistics.median(xs),1),round(xs[math.ceil(.95*len(xs))-1],1)]
 ssh=['ssh','-o','BatchMode=yes','-o','ClearAllForwardings=yes','-o','ControlPath=none','-o','ConnectTimeout=5',host]
-remote_data=f'/tmp/soarm-preview-clock-{port}-{time.time_ns()}.json'
-record=f'python3 workspace/soarm-hole-v7-20261124/lowlatency/source_clock.py 48 > {remote_data}'
-with subprocess.Popen(ssh+[record],stdin=subprocess.DEVNULL) as observer:
-    try:
-        before=calibrate()
-        script=(HERE/'browser_samples.mjs').read_text().replace('__SOARM_BENCH_OUTPUT__', json.dumps(str(OUT)))
-        subprocess.run(['ego-browser','nodejs'],input=script,text=True,check=True,timeout=65)
-        after=calibrate()
-        if observer.wait(timeout=55):raise RuntimeError('Jetson preview clock observer failed')
-    finally:
-        if observer.poll() is None:observer.kill()
-source=subprocess.run(ssh+['cat '+remote_data],capture_output=True,check=True,timeout=10).stdout
+record='python3 workspace/soarm-hole-v7-20261124/lowlatency/source_clock.py 48'
+with tempfile.TemporaryFile() as packet_log:
+    with subprocess.Popen(ssh+[record],stdin=subprocess.DEVNULL,stdout=packet_log) as observer:
+        try:
+            before=calibrate()
+            script=(HERE/'browser_samples.mjs').read_text().replace('__SOARM_BENCH_OUTPUT__', json.dumps(str(OUT)))
+            subprocess.run(['ego-browser','nodejs'],input=script,text=True,check=True,timeout=65)
+            after=calibrate()
+            if observer.wait(timeout=55):raise RuntimeError('Jetson preview clock observer failed')
+        finally:
+            if observer.poll() is None:observer.kill()
+    packet_log.seek(0)
+    source=packet_log.read()
 times={int(s):v*1000 for s,v in json.loads(source).items()}
 (OUT/f'source-stamps-{port}.json').write_bytes(source)
 samples=json.loads((OUT/f'browser-{port}.json').read_text())
