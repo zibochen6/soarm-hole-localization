@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-25",
+  "roots": {
+    "data": "workspace/soarm-hole-v7-20261124",
+    "pilot": "workspace/soarm-screw-inspection/data-collection/pilots/hole-v1",
+    "v6": "workspace/soarm-hole-v6-20261124"
+  },
+  "files": {
+    "data": {
+      "best.pt": {
+        "bytes": 16548654,
+        "sha256": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b"
+      },
+      "lowlatency/engine/pose.engine": {
+        "bytes": 9248177,
+        "sha256": "2ca81fef02b2cdb5500b3eefe847f506796ee12ad7515098b3b9e7b0975215da"
+      },
+      "lowlatency/engine/pose-fp32.engine": {
+        "bytes": 15629705,
+        "sha256": "fcdaa6713c4932feab1686108b4438d1657f3eecd150810f6f70f8bfeb9d01ff"
+      },
+      "lowlatency/engine/pose.onnx": {
+        "bytes": 10736065,
+        "sha256": "b44d55b15435c83d924d6b04e77d4f89502a6dae0ac8c770d8df0dbc56c69778"
+      },
+      "lowlatency/results.json": {
+        "bytes": 2031561,
+        "sha256": "fe0d97446f67f46afceac8a4dae2a0cb0f28b3d0d1d73b32b6a009e67a5b085d"
+      },
+      "selection.json": {
+        "bytes": 528,
+        "sha256": "dd43b344a54a3480339d34769aa3658496ecb450d79bf4edba8fd9f83837d03e"
+      },
+      "guard-selection.json": {
+        "bytes": 12387,
+        "sha256": "7b47cba4a16523b94e0e37d53c66c2ae48065b02a312d582e9f74ec53aa9624c"
+      },
+      "manifest.json": {
+        "bytes": 147691,
+        "sha256": "a928ad5eb9bafdc4f10f1f1ba1e6351ddfa144b26d819ffc47d7581939b5ff9b"
+      },
+      "review/regression.json": {
+        "bytes": 750298,
+        "sha256": "d0d9e584d3ae59057a23a6017f088b814bbabe1d21be46733b56ae70c6cef7e1"
+      },
+      "review/replay.json": {
+        "bytes": 7240123,
+        "sha256": "5af3e074e0cd4aefd4a2e26f1f22d72a41be02b1cfac7845d2abfffa75b5811c"
+      },
+      "review/audit.json": {
+        "bytes": 1284701,
+        "sha256": "4b094d8ec3f0d5cea6f88fff2e5e68d1d96a591773e153f64618f81e711990ce"
+      },
+      "lowlatency/baseline-photos.json": {
+        "bytes": 262359,
+        "sha256": "76397ca692cef0af12886928507334de66ff9316b5750d877aaae383f76b652b"
+      },
+      "lowlatency/baseline-video.json": {
+        "bytes": 577537,
+        "sha256": "df25bb12cd8cdf75133cf14c609bd51884979da0ce36f824b8d09c4895506c07"
+      },
+      "field/20261124-151655-f0e1c804/12ac3cff7771/clip.json": {
+        "bytes": 4978,
+        "sha256": "5b91d935154791685c5e162522b8559d581a4fd577ef4d549340c6bc8f80acde"
+      },
+      "field/20261124-154624-c29a7450/8f88823d850b/clip.json": {
+        "bytes": 4704,
+        "sha256": "6724315f7ab239092b31d32dd96afdb9fc63461a50f85af26d2b45924de7604c"
+      }
+    },
+    "pilot": {
+      "annotations.json": {
+        "bytes": 34620,
+        "sha256": "d26f5b999b733f4386f4cf109dd268445079e0d4d34974904a4fe8260ad41db6"
+      },
+      "images/R-raised-3cc315f2de.png": {
+        "bytes": 3289692,
+        "sha256": "dead43abd553376686625757a48a9f78f04d2cf6b339926792f3856ad7311e9c"
+      },
+      "images/R-straight-7583d7bc9f.png": {
+        "bytes": 3419945,
+        "sha256": "53d447fdcadf6c56d5f3e0acd509e66f37b9d621972d39c23ac3fb8d31e56c70"
+      },
+      "images/R-bent-93564b7688.png": {
+        "bytes": 3515174,
+        "sha256": "0d5e11cd4e2a57051fc353aa5446a301a3c161a1af37ae8aacc202fb9cc607ff"
+      },
+      "images/L-raised-c31a6c69e6.png": {
+        "bytes": 3459295,
+        "sha256": "d5b6caf51aac84fc098711ef8326e154a13b053caaaf327a201e91198ee36c73"
+      },
+      "images/L-straight-e738553c6c.png": {
+        "bytes": 3792298,
+        "sha256": "529db4b24ad8a472c6e61ae48ae818b77a84451feb451ece5bfc8fe9cf4a9fa6"
+      },
+      "images/L-bent-122e3ce303.png": {
+        "bytes": 3511004,
+        "sha256": "0fed9ce602e03d12f9e18f4c325b13ed2ad96f4eb9b9cb14c61003c7db24fd0e"
+      }
+    },
+    "v6": {
+      "best.pt": {
+        "bytes": 16549678,
+        "sha256": "6a982c690906592c146174aa89a916189b1e3e3bd0ea45aa056c124a8472c405"
+      },
+      "schema.json": {
+        "bytes": 2611,
+        "sha256": "c1103cd8842d0e9fe7137f172e71d7029351ad6f32c461d674f06914344a13cc"
+      },
+      "review/frames.js": {
+        "bytes": 997390,
+        "sha256": "4b95bfeeb11a4577dd0ef251f41fb9a3c94fffeb1529af49efdd51039f2fca22"
+      },
+      "recordings/motion-time.json": {
+        "bytes": 2071,
+        "sha256": "d170ec6076dc9f8766b8f99f4b294c4d1ac2ffa48ab408c79c1235ca050a24bd"
+      },
+      "recordings/stance-acceptance.zip": {
+        "bytes": 46895352,
+        "sha256": "1afff2758e85ca1f7e00b188b3856bdd0d68680feb659f7e01709b29f02a6329"
+      },
+      "recordings/static-acceptance.zip": {
+        "bytes": 48278234,
+        "sha256": "4cf76da0136783bb5007a4b544f3f8a14a86f11eaf8dfd672053f73b5cadda13"
+      },
+      "recordings/L-straight-move-8222f5fbf8.mkv": {
+        "bytes": 116420863,
+        "sha256": "770e2a7e81bbb453a135a0434bf17bd0b99c2cbc017b3e2d79caf46dad31bc63"
+      },
+      "recordings/R-straight-move-b0dd06b921.mkv": {
+        "bytes": 70744883,
+        "sha256": "d5b2ad8193c87422628bbe05886d97db1295e75e6dbac8bc5ae4167f4ad194d5"
+      }
+    }
+  }
+}
