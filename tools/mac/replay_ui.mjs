@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(pages[version]);return;
   }
   if(!['/video','/points'].includes(u.pathname)){res.writeHead(404);res.end();return}
-  const tick=scene==='cover'?38:60,prev=Number(u.searchParams.get('after')??-1),session=epoch;
+  const tick=scene==='cover'?38:60,prev=Number(u.searchParams.get('cursor')??u.searchParams.get('after')??-1),session=epoch;
   if(prev>=0)await delay(Math.max(0,start+(prev+1)*tick-performance.now()));
   if(session!==epoch){res.writeHead(503);res.end();return}
   const seq=Math.max(0,Math.floor((performance.now()-start)/tick));

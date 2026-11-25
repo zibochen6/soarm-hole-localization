@@ -10,6 +10,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / 'runtime'), os.environ.get('SOARM_PILOT', '/pilot'), str(ROOT)]
@@ -55,6 +56,13 @@ class SplitLocator(GuardedPilot):
             self.pose.task = 'pose'
             self.pose.overrides['task'] = 'pose'
 
+        preview = os.environ.get('SOARM_PREVIEW_ENGINE') if self.engine else None
+        self.preview = YOLO(preview, task='pose') if preview else self.pose
+        if preview:
+            self.preview.task = 'pose'
+            self.preview.overrides['task'] = 'pose'
+        self.preview_backend = Path(preview).name if preview else self.backend
+
     def run_pose(self, image, urgent):
         waiting = time.monotonic()
         with self.gpu:
@@ -68,7 +76,8 @@ class SplitLocator(GuardedPilot):
                     self.urgent -= 1
         acquired = time.monotonic()
         try:
-            result = self.pose.predict(image, device=self.device, imgsz=640, conf=.22, iou=.70,
+            predictor = self.preview if urgent else self.pose
+            result = predictor.predict(image, device=self.device, imgsz=640, conf=.22, iou=.70,
                                        max_det=40, half=False, predictor=OrinPosePredictor if self.engine else None, verbose=False)[0]
             # Copy the small detection tensors once, before another thread enters the GPU.
             return result.cpu()
@@ -89,18 +98,12 @@ class SplitLocator(GuardedPilot):
             return cached.prediction
         return self.run_pose(image, urgent=False)
 
-    def prepare(self, seq, stamp, native, *, continuous=False, planes=None, inference=None):
-        if planes is None:
-            small = cv2.resize(native, SIZE, interpolation=cv2.INTER_AREA) if native.shape[1] != SIZE[0] else native
-            gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-        else:
-            small, gray = planes
-        if inference is None:
-            started = time.monotonic()
-            prediction = self.run_pose(small, urgent=True)
-            pose_ms = 1000 * (time.monotonic() - started)
-        else:
-            prediction, pose_ms = inference
+    def prepare(self, seq, stamp, native, *, continuous=False):
+        small = cv2.resize(native, SIZE, interpolation=cv2.INTER_AREA) if native.shape[1] != SIZE[0] else native
+        gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+        started = time.monotonic()
+        prediction = self.run_pose(small, urgent=True)
+        pose_ms = 1000 * (time.monotonic() - started)
         boxes, raw = observe(prediction, self.slots)
         # The first pass only measures the pixels around actual model slots. Board searches
         # and reference feature matching run in refine(), where they cannot hold up a new anchor.
@@ -169,7 +172,7 @@ class SplitLocator(GuardedPilot):
 
     def refine(self, work):
         with self.full_lock:
-            self.cached_whole = work
+            self.cached_whole = work if self.preview is self.pose else None
             try:
                 output = self.detailed(work.native, rule=self.rule)
             finally:
@@ -210,11 +213,13 @@ def stationary_centers(origin,gray,points):
     return stable
 
 
-def verified_transfer(origin, gray, points, stationary=False):
+def verified_transfer(origin, gray, points, stationary=False, on_stable=None):
     if not points or origin.shape!=gray.shape:return []
     stable=stationary_centers(origin,gray,points)
     output=[p for p,yes in zip(points,stable) if yes]
     if len(output)==len(points):return output
+    if output and on_stable is not None:
+        on_stable(output)
     remaining=[p for p,yes in zip(points,stable) if not yes]
     output.extend(follow(origin, gray, remaining, stationary_only=stationary))
     return sorted(output,key=lambda p:p['id'])

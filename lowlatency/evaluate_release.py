@@ -123,10 +123,15 @@ def replay(model, mode):
         def collect():
             last=-1
             while not end.is_set():
-                v=stream.frame(last)
-                if v is None:continue
-                last,_,payload,_=v
-                out=json.loads(payload)
+                if hasattr(stream, 'progress'):
+                    update=stream.latest('progress', last)
+                    if update is None:continue
+                    last,_,out=update
+                else:
+                    v=stream.frame(last)
+                    if v is None:continue
+                    last,_,payload,_=v
+                    out=json.loads(payload)
                 with stream.changed:
                     # The split page rejects late overlays for videos it has already passed.
                     if mode=='candidate' and stream.packet and stream.packet[1]!=int(out['seq']):continue

@@ -28,12 +28,13 @@ if __name__=='__main__':
         masked=preview.copy()
         masked[y-21:y+22,x-21:x+22]=(111,146,186)
         current=model.prepare(2,1.05,masked,continuous=True).quick
-        tracked=verified_transfer(base.gray,current.gray,base.output['points'])
+        early=[]
+        tracked=verified_transfer(base.gray,current.gray,base.output['points'],on_stable=early.extend)
         merged=combine(current,reference,model.groups)
         hit=lambda name,points:name in {q['id'] for q in points}
         results.append(dict(number=row['number'],id=p['id'],side=row['side'],tracker_shows=hit(p['id'],tracked),
-                            refreshed_shows=hit(p['id'],merged.output['points'])))
+                            refreshed_shows=hit(p['id'],merged.output['points']),early_shows=hit(p['id'],early)))
         if len(results)>=30:break
     assert len(results)==30
     ev.dump(HERE/'occlusion.json',dict(cases=results,tracking_retained=sum(r['tracker_shows'] for r in results),
-            refreshed_retained=sum(r['refreshed_shows'] for r in results),description='Opaque 43-pixel patch on real 720x1280 validation previews'))
+            refreshed_retained=sum(r['refreshed_shows'] for r in results),early_retained=sum(r['early_shows'] for r in results),description='Opaque 43-pixel patch on real 720x1280 validation previews'))
