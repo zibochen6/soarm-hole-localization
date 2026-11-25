@@ -136,8 +136,8 @@
   },
   "release_review": {
     "path": "data/releases/evidence/<git-commit>/results.json",
-    "bytes": 2062954,
-    "sha256": "252d5f75cf2b2ff3fa447abd998f7f21e9b01a86406628ef7c3e4700f8e83fad",
+    "bytes": 2053494,
+    "sha256": "6e1c10436c405ad7ba97398b03f3d9aed615c0a5cea116b5b96470ffcdea7783",
     "restore": "Run the frozen photos, candidate, join checks, or restore the validated file from the station. The hash identifies this particular run."
   }
 }

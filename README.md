@@ -10,7 +10,7 @@ Mac 上的 `open-live.command` 通过 Jetson 现场入口打开当前选用的�
 ./open-live.command
 ```
 
-Jetson 的日常启动命令如下。18769 提供原图，18770 提供共享预览，18773 和 18780 保留历史对照。
+Jetson 的日常启动命令如下。18769 提供原图，18770 提供共享预览。本轮对照完成后，现场下线了 18773 和 18780 的旧定位服务，18782 保留 v8 同帧回放。
 
 ```sh
 ssh seeed@192.168.3.166 '~/workspace/soarm-hole-v7-20261124/lowlatency/start.sh'
