@@ -33,8 +33,10 @@ if __name__=='__main__':
         merged=combine(current,reference,model.groups)
         hit=lambda name,points:name in {q['id'] for q in points}
         results.append(dict(number=row['number'],id=p['id'],side=row['side'],tracker_shows=hit(p['id'],tracked),
-                            refreshed_shows=hit(p['id'],merged.output['points']),early_shows=hit(p['id'],early)))
+                            refreshed_shows=hit(p['id'],merged.output['points']),early_shows=hit(p['id'],early),
+                            direct_shows=hit(p['id'],current.output['points'])))
         if len(results)>=30:break
     assert len(results)==30
     ev.dump(HERE/'occlusion.json',dict(cases=results,tracking_retained=sum(r['tracker_shows'] for r in results),
-            refreshed_retained=sum(r['refreshed_shows'] for r in results),early_retained=sum(r['early_shows'] for r in results),description='Opaque 43-pixel patch on real 720x1280 validation previews'))
+            refreshed_retained=sum(r['refreshed_shows'] for r in results),early_retained=sum(r['early_shows'] for r in results),
+            direct_retained=sum(r['direct_shows'] for r in results),description='Opaque 43-pixel patch on real 720x1280 validation previews'))
