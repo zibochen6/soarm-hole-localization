@@ -93,24 +93,41 @@ const detections=new Map(), references=new Map();
 let picture=null, lastVideoAt=0, controller=null, wakePair=null, verificationPixels=null;
 const stage=$('cam');
 
+function prepareVerification(points){
+ let left=sampleWidth,top=sampleHeight,right=-1,bottom=-1;
+ function include(point){
+  const x=Math.round(point.x),y=Math.round(point.y);
+  if(x<patchRadius||y<patchRadius||x>=sampleWidth-patchRadius||y>=sampleHeight-patchRadius)return;
+  left=Math.min(left,x-patchRadius);top=Math.min(top,y-patchRadius);
+  right=Math.max(right,x+patchRadius);bottom=Math.max(bottom,y+patchRadius);
+ }
+ for(const p of points)include(p);
+ for(const ref of references.values())include(ref.point);
+ if(right<left)return;
+ const old=verificationPixels;
+ if(old && left>=old.left && top>=old.top && right<=old.right && bottom<=old.bottom)return;
+ if(!old)probeCtx.drawImage(previousImage,0,0,sampleWidth,sampleHeight);
+ const width=right-left+1;
+ const pixels=probeCtx.getImageData(left,top,width,bottom-top+1).data;
+ verificationPixels={left,top,right,bottom,width,pixels,samples:new Map()};
+}
 function samplePatch(point){
  const x=Math.round(point.x),y=Math.round(point.y);
  if(x<patchRadius||y<patchRadius||x>=sampleWidth-patchRadius||y>=sampleHeight-patchRadius)return null;
- if(!verificationPixels){
-  probeCtx.drawImage(previousImage,0,0,sampleWidth,sampleHeight);
-  verificationPixels=probeCtx.getImageData(0,0,sampleWidth,sampleHeight).data;
- }
+ const key=y*sampleWidth+x, region=verificationPixels;
+ if(region.samples.has(key))return region.samples.get(key);
  const values=new Float32Array(patchSize*patchSize);
  let sum=0,squared=0,index=0;
  for(let dy=-patchRadius;dy<=patchRadius;dy++){
   for(let dx=-patchRadius;dx<=patchRadius;dx++){
-   const i=4*((y+dy)*sampleWidth+x+dx);
-   const lum=(77*verificationPixels[i]+150*verificationPixels[i+1]+29*verificationPixels[i+2])/256;
+   const i=4*((y+dy-region.top)*region.width+x+dx-region.left);
+   const lum=(77*region.pixels[i]+150*region.pixels[i+1]+29*region.pixels[i+2])/256;
    values[index++]=lum;sum+=lum;squared+=lum*lum;
   }
  }
  const variance=squared-sum*sum/values.length;
- return variance>=36*values.length?{values,sum,variance}:null;
+ const patch=variance>=36*values.length?{values,sum,variance}:null;
+ region.samples.set(key,patch);return patch;
 }
 
 function sameHole(reference,current){
@@ -134,6 +151,7 @@ function drawConfirmedHoles(result){
  const now=performance.now();
  const side=result?.side==='L'||result?.side==='R'?result.side:meta?.side;
  if(side!==meta?.side&&meta?.side!=='U'){references.clear();labelOffsets.clear()}
+ prepareVerification(result?.points??[]);
  const points=[], confirmed=new Set();
  for(const point of result?.points??[]){
   // A stable patch can absorb small coordinate changes from the model.
