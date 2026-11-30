@@ -1,0 +1,65 @@
+# 18847 单摄螺丝复检试验工位
+
+在 Jetson 的项目目录执行 `./station/start-18847.sh`，等终端显示地址后，在板端浏览器打开操作屏。收工前在「设置」导出屏幕计时，再执行 `./station/start-18847.sh stop`。18847 用现有相机和独立工件库，18781 继续提供现场版本。[板端与操作屏验收](../../validation/single-camera-18847/验收.md)
+
+## 操作员怎么检
+
+1. 从待检区取件，让一面在镜头中停稳。绿色表示系统已确认已装。停滞时，屏幕指出要处理的一个孔。按提示检查缺装、避开反光或让孔口进入画面。
+2. 等操作屏提示翻面。左面需确认 26 个孔，右面需确认 27 个孔。孔口放大图与主提示对应。需要人工核对时，查看当前孔口，按现场试检流程留证。
+3. 两面完成后按实物情况分流，记下 18847 工件号。试验遇到缺装时先隔离原件并保留真值，完成系统检查和人工对照后再补装。任一孔未决、未完成换件归属核对或超时，都照实登记。未完成件按原操作屏提示办理换件或归档，使下一件取得自己的工件号。
+
+## 摆位与补光
+
+先用练习件运行 A 现有工位、B 左右面可重复摆放标记、C 同样标记加固定漫射补光。记录灯位、相机距离和每面的摆放位置，贴定位标记。五个优先孔为 L21、R01、R02、R22、R23。每孔分别实装、实拆，每种状态重新取放三次；每次都把同一个样件在 A、B、C 下配对。先记录该面的「剩三孔」到「可翻面或通过」的秒数，未完成也留行。核对原图可读性，再比较自动孔心与人工孔心的裁图。完整的配对表会选出空孔零误绿且合格面尾段 P90 最短的一组。复核时保存无叠图原帧、同一张图上的所有自动孔心、人工校正孔心、相机流与原帧序号，使两种裁图可以逐孔比较。[摆位对照表](../../validation/single-camera-18847/摆位补光对照.csv)
+
+改过取景、照明或台面标记后，在 18847 已启动的情况下执行下面三条板端命令。第一条执行前清空台面，第二条执行前把练习件放到位，设置名和见证人按实际填写。每组采集 12 张不同原帧。空台前 8 张建参考，余下 4 张和全部 12 张有工件图验证。结束 18847 后选择已通过的参考图，下次启动生效。原空台参考可用 `--setting original` 重新选择。
+
+```sh
+docker exec soarm-single-camera-18847 /opt/venv/bin/python /qa/optics.py B01 empty --observer 工号
+docker exec soarm-single-camera-18847 /opt/venv/bin/python /qa/optics.py B01 occupied --observer 工号
+docker exec soarm-single-camera-18847 /opt/venv/bin/python /qa/optics.py B01 validate
+python3 ~/.local/state/soarm-hole-v8/candidates/single-camera-18847-20261130/qa/board.py select-reference --setting B01
+```
+
+## 42 件配对盲测
+
+协调员保管「协调员真值.csv」，给 30 个全装件、12 个各缺一孔的实物贴上预分配的 W 编号。由独立核对人拆装并核对实际孔号，填写 `verified`（全装填 `pass`，缺装填实际孔号）、`truth_inspector` 与 `identity_inspector`。两名检查员只领盲号。每件分别做纯目检和 18847 辅助检查，由不同人执行。同一轮都结束才换轮。计时从手拿起待检件开始，到实际放进对应区域结束，调整、翻面、补拍、人工复核和等待均计入。纯目检时看实物，两人各自独立给结论。先用练习件测几次单纯取放、翻面和分流的耗时，以估计视觉检测可节省的时间。
+
+以下在 Jetson 的 `~/workspace/soarm-screw-inspection` 执行。现场设备的「现场盲测」已生成 42 个盲号。新设备可用 `python3 "$C/field_trial.py" prepare "$D"` 建立新的盲测目录，真值表由协调员保管。每个 `time` 命令登记一件，可中断后用同一工号继续。保存好「设置」导出的 JSON，浏览器另开一轮时可分别导出。
+
+```sh
+C=station/candidates/single-camera-18847
+D=station/validation/single-camera-18847/现场盲测
+python3 "$C/view_study.py" compare station/validation/single-camera-18847/摆位补光对照.csv
+python3 "$C/field_trial.py" movement "$D" --name 工号A
+python3 "$C/field_trial.py" time "$D" --operator A --name 工号A
+python3 "$C/field_trial.py" time "$D" --operator B --name 工号B
+python3 ~/.local/state/soarm-hole-v8/candidates/single-camera-18847-20261130/qa/ledger.py > "$D/ledger.json"
+python3 "$C/field_trial.py" report "$D" --ledger "$D/ledger.json" --screen ~/Downloads/soarm-screen-timing.json
+```
+
+`--screen` 可以重复传入。报告按 18847 工件号核对照片、模型、机器和人工确认历史、整件试检通过事件。合格件与缺装件分别列出耗时，未完成和误分流会出现在报告中。开始另一批时，使用 `field_trial.py prepare 新目录` 建立新的盲号与登记表。
+
+整批合格需要 42 件独立真值、84 次检查齐全，12 个缺装件全部隔离到正确孔，无空孔曾锁绿、无整件错放。辅助检查整件 P90 至多为同批纯人工的 70%。另外，30 个正常件左右两面分别从首张有归属的定位画面到首批稳定上色 P90 至多 3 秒，数据库确认到操作屏实际绘制 P95 至多 300 毫秒。试验通过后可另行安排上线窗口和回退点。
+
+## 在 Jetson 操作屏直接试用
+
+用板端终端启动服务，在同一台 Jetson 的浏览器打开操作屏。做完试验后用第三条命令停止 18847。遇到「请核对是不是同一台」时，由在场人员核实工件身份后选对应动作。
+
+```sh
+B="$HOME/.local/state/soarm-hole-v8/candidates/single-camera-18847-20261130"
+python3 "$B/qa/board.py" live
+# 在本机浏览器打开 http://127.0.0.1:18847/?timing=1
+python3 "$B/qa/board.py" stop-live
+```
+
+## 工程复测
+
+远程工程目录为 `/home/seeed/workspace/soarm-screw-inspection/station/candidates/single-camera-18847`。在该目录运行 `python3 install.py` 可校验已安装版本，或在冻结基线一致时建立新试验目录。板端的代码、回放和独立库保存在 `~/.local/state/soarm-hole-v8/candidates/single-camera-18847-20261130/`。在该状态目录运行 `python3 qa/board.py test` 执行工位回归，运行 `python3 qa/board.py challenges` 用现有模型重算有标注的空孔。板端 Chromium 可直接回放相同素材；浏览器与两版服务都在 Jetson，计时数据写入指定目录。与早期使用外部浏览器的实测可分别查阅。
+
+```sh
+C=station/candidates/single-camera-18847
+D="$HOME/.local/state/soarm-hole-v8/measurements/18847-$(date +%Y%m%d-%H%M%S)"
+SOARM_TEST_FIELD_TIMING=1 node "$C/qa/compare.mjs" "$D" 2
+python3 "$C/qa/summarize.py" "$D"
+```

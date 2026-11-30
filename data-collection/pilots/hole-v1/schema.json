@@ -1,0 +1,583 @@
+{
+  "version": "photo-reference-v4",
+  "kpt_shape": [
+    5,
+    3
+  ],
+  "classes": {
+    "0": {
+      "name": "L_G01",
+      "slots": [
+        "L01",
+        "L02",
+        null,
+        null,
+        null
+      ]
+    },
+    "1": {
+      "name": "L_G02",
+      "slots": [
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        null
+      ]
+    },
+    "2": {
+      "name": "L_G03",
+      "slots": [
+        "L07",
+        "L08",
+        null,
+        null,
+        null
+      ]
+    },
+    "3": {
+      "name": "L_G04",
+      "slots": [
+        "L09",
+        "L10",
+        null,
+        null,
+        null
+      ]
+    },
+    "4": {
+      "name": "L_G05",
+      "slots": [
+        "L11",
+        "L12",
+        "L13",
+        null,
+        null
+      ]
+    },
+    "5": {
+      "name": "L_G06",
+      "slots": [
+        "L14",
+        "L15",
+        "L16",
+        "L17",
+        null
+      ]
+    },
+    "6": {
+      "name": "L_G07",
+      "slots": [
+        "L18",
+        "L19",
+        null,
+        null,
+        null
+      ]
+    },
+    "7": {
+      "name": "L_G08",
+      "slots": [
+        "L20",
+        "L21",
+        null,
+        null,
+        null
+      ]
+    },
+    "8": {
+      "name": "L_G09",
+      "slots": [
+        "L22",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "9": {
+      "name": "R_G01",
+      "slots": [
+        "R01",
+        "R02",
+        null,
+        null,
+        null
+      ]
+    },
+    "10": {
+      "name": "R_G02",
+      "slots": [
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        null
+      ]
+    },
+    "11": {
+      "name": "R_G03",
+      "slots": [
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        null
+      ]
+    },
+    "12": {
+      "name": "R_G04",
+      "slots": [
+        "R11",
+        "R12",
+        null,
+        null,
+        null
+      ]
+    },
+    "13": {
+      "name": "R_G05",
+      "slots": [
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17"
+      ]
+    },
+    "14": {
+      "name": "R_G06",
+      "slots": [
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22"
+      ]
+    },
+    "15": {
+      "name": "R_G07",
+      "slots": [
+        "R23",
+        "R24",
+        null,
+        null,
+        null
+      ]
+    },
+    "16": {
+      "name": "R_G08",
+      "slots": [
+        "R25",
+        "R26",
+        null,
+        null,
+        null
+      ]
+    },
+    "17": {
+      "name": "R_G09",
+      "slots": [
+        "R27",
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  "numbering_reference": {
+    "L01": {
+      "group": 1,
+      "reference_xy": [
+        362,
+        290
+      ],
+      "description": "夹爪固定侧上部螺丝"
+    },
+    "L02": {
+      "group": 1,
+      "reference_xy": [
+        329,
+        364
+      ],
+      "description": "夹爪固定侧下部螺丝"
+    },
+    "L03": {
+      "group": 2,
+      "reference_xy": [
+        435,
+        352
+      ],
+      "description": "夹爪圆端连接面左上螺丝"
+    },
+    "L04": {
+      "group": 2,
+      "reference_xy": [
+        472,
+        361
+      ],
+      "description": "夹爪圆端连接面右上螺丝"
+    },
+    "L05": {
+      "group": 2,
+      "reference_xy": [
+        425,
+        391
+      ],
+      "description": "夹爪圆端连接面左下螺丝"
+    },
+    "L06": {
+      "group": 2,
+      "reference_xy": [
+        463,
+        400
+      ],
+      "description": "夹爪圆端连接面右下螺丝"
+    },
+    "L07": {
+      "group": 3,
+      "reference_xy": [
+        375,
+        642
+      ],
+      "description": "连杆近腕端连接座上孔螺丝"
+    },
+    "L08": {
+      "group": 3,
+      "reference_xy": [
+        351,
+        714
+      ],
+      "description": "连杆近腕端连接座下孔，线缆遮挡"
+    },
+    "L09": {
+      "group": 4,
+      "reference_xy": [
+        215,
+        650
+      ],
+      "description": "腕部侧面连接螺丝"
+    },
+    "L10": {
+      "group": 4,
+      "reference_xy": [
+        247,
+        666
+      ],
+      "description": "腕部侧面孔位，线缆遮挡"
+    },
+    "L11": {
+      "group": 5,
+      "reference_xy": [
+        278,
+        761
+      ],
+      "description": "图中左端圆形连接面左上螺丝"
+    },
+    "L12": {
+      "group": 5,
+      "reference_xy": [
+        314,
+        774
+      ],
+      "description": "图中左端圆形连接面右上螺丝"
+    },
+    "L13": {
+      "group": 5,
+      "reference_xy": [
+        268,
+        796
+      ],
+      "description": "图中左端圆形连接面左下螺丝"
+    },
+    "L14": {
+      "group": 6,
+      "reference_xy": [
+        714,
+        787
+      ],
+      "description": "图中右端圆形连接面左上螺丝"
+    },
+    "L15": {
+      "group": 6,
+      "reference_xy": [
+        747,
+        797
+      ],
+      "description": "图中右端圆形连接面右上螺丝"
+    },
+    "L16": {
+      "group": 6,
+      "reference_xy": [
+        700,
+        823
+      ],
+      "description": "图中右端圆形连接面左下螺丝"
+    },
+    "L17": {
+      "group": 6,
+      "reference_xy": [
+        732,
+        832
+      ],
+      "description": "图中右端圆形连接面右下螺丝"
+    },
+    "L18": {
+      "group": 7,
+      "reference_xy": [
+        253,
+        903
+      ],
+      "description": "图中左下连接座左孔，孔底不清"
+    },
+    "L19": {
+      "group": 7,
+      "reference_xy": [
+        330,
+        902
+      ],
+      "description": "图中左下连接座右孔，孔底不清"
+    },
+    "L20": {
+      "group": 8,
+      "reference_xy": [
+        648,
+        907
+      ],
+      "description": "图中右下连接座左孔，孔底不清"
+    },
+    "L21": {
+      "group": 8,
+      "reference_xy": [
+        719,
+        931
+      ],
+      "description": "图中右下连接座右孔，孔底不清"
+    },
+    "L22": {
+      "group": 9,
+      "reference_xy": [
+        585,
+        1031
+      ],
+      "description": "底座侧面小螺丝"
+    },
+    "R01": {
+      "group": 1,
+      "reference_xy": [
+        701,
+        263
+      ],
+      "description": "夹爪固定侧上部螺丝"
+    },
+    "R02": {
+      "group": 1,
+      "reference_xy": [
+        723,
+        340
+      ],
+      "description": "夹爪固定侧下部螺丝"
+    },
+    "R03": {
+      "group": 2,
+      "reference_xy": [
+        566,
+        330
+      ],
+      "description": "夹爪圆端连接面左上螺丝"
+    },
+    "R04": {
+      "group": 2,
+      "reference_xy": [
+        604,
+        325
+      ],
+      "description": "夹爪圆端连接面右上螺丝"
+    },
+    "R05": {
+      "group": 2,
+      "reference_xy": [
+        571,
+        371
+      ],
+      "description": "夹爪圆端连接面左下螺丝"
+    },
+    "R06": {
+      "group": 2,
+      "reference_xy": [
+        608,
+        362
+      ],
+      "description": "夹爪圆端连接面右下螺丝"
+    },
+    "R07": {
+      "group": 3,
+      "reference_xy": [
+        747,
+        619
+      ],
+      "description": "腕部圆端连接面左上螺丝"
+    },
+    "R08": {
+      "group": 3,
+      "reference_xy": [
+        784,
+        607
+      ],
+      "description": "腕部圆端连接面右上螺丝"
+    },
+    "R09": {
+      "group": 3,
+      "reference_xy": [
+        759,
+        655
+      ],
+      "description": "腕部圆端连接面左下螺丝"
+    },
+    "R10": {
+      "group": 3,
+      "reference_xy": [
+        797,
+        644
+      ],
+      "description": "腕部圆端连接面右下螺丝"
+    },
+    "R11": {
+      "group": 4,
+      "reference_xy": [
+        648,
+        614
+      ],
+      "description": "连杆近腕端连接座上孔螺丝"
+    },
+    "R12": {
+      "group": 4,
+      "reference_xy": [
+        662,
+        691
+      ],
+      "description": "连杆近腕端连接座下孔螺丝"
+    },
+    "R13": {
+      "group": 5,
+      "reference_xy": [
+        249,
+        728
+      ],
+      "description": "图中左端圆形连接面左上螺丝"
+    },
+    "R14": {
+      "group": 5,
+      "reference_xy": [
+        285,
+        723
+      ],
+      "description": "图中左端圆形连接面右上螺丝"
+    },
+    "R15": {
+      "group": 5,
+      "reference_xy": [
+        256,
+        764
+      ],
+      "description": "图中左端圆形连接面左下螺丝"
+    },
+    "R16": {
+      "group": 5,
+      "reference_xy": [
+        291,
+        758
+      ],
+      "description": "图中左端圆形连接面右下螺丝"
+    },
+    "R17": {
+      "group": 5,
+      "reference_xy": [
+        269,
+        744
+      ],
+      "description": "图中左端圆形连接面中央孔，是否应装待确认"
+    },
+    "R18": {
+      "group": 6,
+      "reference_xy": [
+        683,
+        758
+      ],
+      "description": "图中右端圆形连接面左上螺丝"
+    },
+    "R19": {
+      "group": 6,
+      "reference_xy": [
+        721,
+        749
+      ],
+      "description": "图中右端圆形连接面右上螺丝"
+    },
+    "R20": {
+      "group": 6,
+      "reference_xy": [
+        690,
+        794
+      ],
+      "description": "图中右端圆形连接面左下螺丝"
+    },
+    "R21": {
+      "group": 6,
+      "reference_xy": [
+        727,
+        787
+      ],
+      "description": "图中右端圆形连接面右下螺丝"
+    },
+    "R22": {
+      "group": 6,
+      "reference_xy": [
+        705,
+        774
+      ],
+      "description": "图中右端圆形连接面中央孔，是否应装待确认"
+    },
+    "R23": {
+      "group": 7,
+      "reference_xy": [
+        260,
+        851
+      ],
+      "description": "图中左下连接座左孔，孔底不清"
+    },
+    "R24": {
+      "group": 7,
+      "reference_xy": [
+        332,
+        838
+      ],
+      "description": "图中左下连接座右孔，孔底不清"
+    },
+    "R25": {
+      "group": 8,
+      "reference_xy": [
+        654,
+        874
+      ],
+      "description": "图中右下连接座左孔，孔底不清"
+    },
+    "R26": {
+      "group": 8,
+      "reference_xy": [
+        733,
+        884
+      ],
+      "description": "图中右下连接座右孔，孔底不清"
+    },
+    "R27": {
+      "group": 9,
+      "reference_xy": [
+        387,
+        991
+      ],
+      "description": "底座侧面小螺丝"
+    }
+  }
+}

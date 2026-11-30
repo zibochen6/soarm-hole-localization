@@ -1,0 +1,122 @@
+[
+  {
+    "source": "1-candidate-L.json",
+    "summary": {
+      "visits": [
+        {
+          "piece": 1,
+          "side": "L",
+          "stream": "ac68969e50f0495aba72dbd3bb596fdb",
+          "active_from": 1055246.142053688,
+          "first_source_seq": "6808091",
+          "first_stable_s": 1.999,
+          "remaining_three_s": 2.349,
+          "end_s": null,
+          "last_three_s": null
+        }
+      ],
+      "by_side_first_p90_s": {
+        "L": 1.999,
+        "R": null
+      },
+      "good_faces_timed": {
+        "L": 1,
+        "R": 0
+      },
+      "commit_to_visible_p95_ms": 122.043,
+      "painted_confirmations": 25,
+      "complete": false,
+      "within_limits": false
+    }
+  },
+  {
+    "source": "1-candidate-R.json",
+    "summary": {
+      "visits": [
+        {
+          "piece": 1,
+          "side": "R",
+          "stream": "728d445ebc9847a2bbcae3189c2c6ffe",
+          "active_from": 1055302.316533572,
+          "first_source_seq": "6807686",
+          "first_stable_s": 1.39,
+          "remaining_three_s": null,
+          "end_s": null,
+          "last_three_s": null
+        }
+      ],
+      "by_side_first_p90_s": {
+        "L": null,
+        "R": 1.39
+      },
+      "good_faces_timed": {
+        "L": 0,
+        "R": 1
+      },
+      "commit_to_visible_p95_ms": 105.752,
+      "painted_confirmations": 16,
+      "complete": false,
+      "within_limits": false
+    }
+  },
+  {
+    "source": "2-candidate-L.json",
+    "summary": {
+      "visits": [
+        {
+          "piece": 1,
+          "side": "L",
+          "stream": "e71c2b3108ea4cafa8c9c0dcbb568cf1",
+          "active_from": 1055386.511692005,
+          "first_source_seq": "6808091",
+          "first_stable_s": 2.008,
+          "remaining_three_s": 4.458,
+          "end_s": null,
+          "last_three_s": null
+        }
+      ],
+      "by_side_first_p90_s": {
+        "L": 2.008,
+        "R": null
+      },
+      "good_faces_timed": {
+        "L": 1,
+        "R": 0
+      },
+      "commit_to_visible_p95_ms": 157.053,
+      "painted_confirmations": 24,
+      "complete": false,
+      "within_limits": false
+    }
+  },
+  {
+    "source": "2-candidate-R.json",
+    "summary": {
+      "visits": [
+        {
+          "piece": 1,
+          "side": "R",
+          "stream": "6b6cc1f25d9c40e288a6f74bf1fbd30b",
+          "active_from": 1055442.494857694,
+          "first_source_seq": "6807686",
+          "first_stable_s": 1.952,
+          "remaining_three_s": null,
+          "end_s": null,
+          "last_three_s": null
+        }
+      ],
+      "by_side_first_p90_s": {
+        "L": null,
+        "R": 1.952
+      },
+      "good_faces_timed": {
+        "L": 0,
+        "R": 1
+      },
+      "commit_to_visible_p95_ms": 158.973,
+      "painted_confirmations": 15,
+      "complete": false,
+      "within_limits": false
+    }
+  }
+]

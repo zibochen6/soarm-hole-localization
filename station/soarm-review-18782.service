@@ -1,0 +1,10 @@
+[Unit]
+Description=SOARM same-frame review and capture
+
+[Service]
+Type=simple
+ExecStart=%h/workspace/soarm-screw-inspection/station/start-review.sh
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

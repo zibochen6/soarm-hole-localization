@@ -1,0 +1,12 @@
+[Unit]
+Description=SOARM camera and collection preview
+
+[Service]
+Type=simple
+WorkingDirectory=%h/workspace/soarm-screw-inspection/station/runtime/faces
+Environment=SOARM_CAMERA_ENV_FILE=%h/workspace/jetson-worktime/.env
+ExecStart=%h/workspace/soarm-screw-inspection/.venv/bin/python -B %h/workspace/soarm-screw-inspection/station/runtime/faces/src/inspection_debug_web.py --data %h/workspace/soarm-screw-inspection/station/runtime/faces/data --port 18769
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

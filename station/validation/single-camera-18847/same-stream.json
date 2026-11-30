@@ -1,0 +1,47 @@
+{
+  "source": "live camera and matching points paired by stream and capture sequence",
+  "frames": 74,
+  "first_frame": 4526444,
+  "last_frame": 4526523,
+  "duration_seconds": 4.02,
+  "before": {
+    "id": 14,
+    "phase": "handoff_hold",
+    "installed_by_machine": 52,
+    "manual": [
+      "R17"
+    ]
+  },
+  "transitions": [
+    [
+      14,
+      "handoff_hold"
+    ],
+    [
+      15,
+      "inspecting"
+    ]
+  ],
+  "first_successor": {
+    "elapsed_ms": 376,
+    "frame": 4526450,
+    "anchors_in_input": 3,
+    "id": 15,
+    "side": "R",
+    "machine": 0,
+    "manual": 0,
+    "photos": 0
+  },
+  "final_piece": 15,
+  "final_phase": "inspecting",
+  "archive": [
+    15,
+    "camera_reentry",
+    "archived"
+  ],
+  "entry_callbacks": [
+    "4526450"
+  ],
+  "old_manual_photo": 2077,
+  "old_photo_and_reviews_preserved": true
+}

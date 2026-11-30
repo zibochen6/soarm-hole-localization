@@ -1,0 +1,16 @@
+{
+  "model": "v7-rt-fp32",
+  "port": 18781,
+  "container": "soarm-hole-v7-realtime-fp32",
+  "local_root": "../soarm-hole-v7",
+  "jetson_root": "/home/seeed/workspace/soarm-hole-v7-20261124",
+  "sha256": {
+    "best.pt": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b",
+    "lowlatency/engine/pose-fp32.engine": "fcdaa6713c4932feab1686108b4438d1657f3eecd150810f6f70f8bfeb9d01ff",
+    "lowlatency/live.py": "0dbd80e5a70dd034392368b5241f5760440b91433c0bedef6216f039843feb56",
+    "lowlatency/live.html": "67aa1787fdda71e8d0de098d5d54a346f9aab492958d05054ffb81c4a554b92c",
+    "lowlatency/split_locator.py": "9cffafb18177103fa92563d823f31a9772b1d40376fa8267333e66ceaec2a4f1",
+    "lowlatency/scoped_predict.py": "1cd7a14cd43de938592db586b2884a2d0fcaf74ba687bb9c5b252e0486b6c7ce",
+    "lowlatency/schema.json": "004ac6084fedaa824844fbdbe2fb98c54e5789686a45a04ce6d71a9cd3a2f05f"
+  }
+}

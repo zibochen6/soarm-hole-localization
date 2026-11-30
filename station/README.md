@@ -1,0 +1,12 @@
+# SOARM 实时装配检查
+
+Jetson 主入口在 `/home/seeed/workspace/soarm-screw-inspection/station`。在 Jetson 运行 `./start.sh` 后，由板端浏览器访问本机 18781。[实时检查](http://127.0.0.1:18781/) · [同帧对照及采集](http://127.0.0.1:18782/)
+
+- `start.sh` 以显式挂载启动 18781，用 `runtime/v8` 中冻结的 V8 与二分类模型，以及 `runtime/v7` 和 `runtime/v6` 中兼容运行文件。生产工件库继续放在 `~/.local/state/soarm-hole-v8/18781`。
+- `start-review.sh` 与 `soarm-review-18782.service` 启动 18782。验证和盲测原图在 `runtime/v8/independent`。相机与采集预览由 `soarm-faces-preview-18769.service` 使用 `runtime/faces` 启动。相机配置按原样从相邻项目的配置文件读取。
+- 18778 的旧复核和 18779 的旧难例采集已退役。现有 18767、18770、18772、18776 继续使用各自入口。
+- `archive/legacy-manifest.jsonl` 记录每个旧路径及其内容校验或符号链接。文件对象按 SHA-256 去重。需要取回历史文件时，可用 `python3 restore-legacy.py <空的暂存目录>` 重建原目录结构，再按清单核对。正式及试运行库的备份和旧容器配置在工位状态目录的 `backups`。恢复历史数据库会覆盖之后的记录，先导出新增证据。
+
+[验收记录及实际删除清单](validation/验收.md)
+
+18847 使用 11 月 30 日模型、独立工件库和原帧证据。在 Jetson 项目根目录运行 `./station/start-18847.sh`，结束时执行 `./station/start-18847.sh stop`。[板端启动入口](start-18847.sh) · [现场摆位与整件盲测](candidates/single-camera-18847/README.md) · [与 18781 的回放对照](validation/single-camera-18847/验收.md)

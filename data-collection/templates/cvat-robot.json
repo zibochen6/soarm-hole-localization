@@ -1,0 +1,59 @@
+[
+  {
+    "name": "robot",
+    "type": "skeleton",
+    "color": "#54e5df",
+    "attributes": [],
+    "sublabels": [
+      {
+        "name": "fixed_jaw_tip",
+        "type": "points",
+        "attributes": [],
+        "color": "#54e5df"
+      },
+      {
+        "name": "gripper_round_center",
+        "type": "points",
+        "attributes": [],
+        "color": "#54e5df"
+      },
+      {
+        "name": "wrist_round_center",
+        "type": "points",
+        "attributes": [],
+        "color": "#54e5df"
+      },
+      {
+        "name": "link_end_center",
+        "type": "points",
+        "attributes": [],
+        "color": "#54e5df"
+      },
+      {
+        "name": "wrist_case_corner",
+        "type": "points",
+        "attributes": [],
+        "color": "#ffbd73"
+      },
+      {
+        "name": "cable_clip_center",
+        "type": "points",
+        "attributes": [],
+        "color": "#ffbd73"
+      },
+      {
+        "name": "cable_exit_center",
+        "type": "points",
+        "attributes": [],
+        "color": "#ffbd73"
+      },
+      {
+        "name": "base_opening_corner",
+        "type": "points",
+        "attributes": [],
+        "color": "#ffbd73"
+      }
+    ],
+    "svg": "<line x1=\"48\" y1=\"8\" x2=\"53\" y2=\"26\" data-type=\"edge\" data-node-from=\"1\" data-node-to=\"2\" stroke=\"black\" stroke-width=\"0.5\"></line><line x1=\"53\" y1=\"26\" x2=\"69\" y2=\"49\" data-type=\"edge\" data-node-from=\"2\" data-node-to=\"3\" stroke=\"black\" stroke-width=\"0.5\"></line><line x1=\"69\" y1=\"49\" x2=\"30\" y2=\"65\" data-type=\"edge\" data-node-from=\"3\" data-node-to=\"4\" stroke=\"black\" stroke-width=\"0.5\"></line><circle cx=\"48\" cy=\"8\" r=\"1.5\" data-type=\"element node\" data-element-id=\"1\" data-node-id=\"1\" data-label-name=\"fixed_jaw_tip\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"53\" cy=\"26\" r=\"1.5\" data-type=\"element node\" data-element-id=\"2\" data-node-id=\"2\" data-label-name=\"gripper_round_center\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"69\" cy=\"49\" r=\"1.5\" data-type=\"element node\" data-element-id=\"3\" data-node-id=\"3\" data-label-name=\"wrist_round_center\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"30\" cy=\"65\" r=\"1.5\" data-type=\"element node\" data-element-id=\"4\" data-node-id=\"4\" data-label-name=\"link_end_center\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"54\" cy=\"35\" r=\"1.5\" data-type=\"element node\" data-element-id=\"5\" data-node-id=\"5\" data-label-name=\"wrist_case_corner\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"40\" cy=\"64\" r=\"1.5\" data-type=\"element node\" data-element-id=\"6\" data-node-id=\"6\" data-label-name=\"cable_clip_center\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"60\" cy=\"37\" r=\"1.5\" data-type=\"element node\" data-element-id=\"7\" data-node-id=\"7\" data-label-name=\"cable_exit_center\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle><circle cx=\"52\" cy=\"88\" r=\"1.5\" data-type=\"element node\" data-element-id=\"8\" data-node-id=\"8\" data-label-name=\"base_opening_corner\" fill=\"#54e5df\" stroke=\"black\" stroke-width=\"0.1\"></circle>"
+  }
+]

@@ -1,0 +1,7 @@
+train: images/train
+val: images/val
+test: images/test
+names: {0: robot}
+kpt_shape: [8, 3]
+kpt_names:
+  0: ["fixed_jaw_tip", "gripper_round_center", "wrist_round_center", "link_end_center", "wrist_case_corner", "cable_clip_center", "cable_exit_center", "base_opening_corner"]

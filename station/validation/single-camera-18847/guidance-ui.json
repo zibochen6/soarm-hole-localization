@@ -1,0 +1,201 @@
+{
+  "source": "Archived camera image and first-batch evidence, controlled ledger transitions, isolated Chrome",
+  "cases": [
+    {
+      "name": "archived first batch",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 58,
+      "frame": "4720"
+    },
+    {
+      "name": "localized glare matches closeup",
+      "kind": "review",
+      "title": "L17 看不清",
+      "note": "请稍微倾斜工件，避开孔口反光",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "L17",
+      "revision": 59,
+      "frame": "4727"
+    },
+    {
+      "name": "confirmed missing outranks glare",
+      "kind": "missing",
+      "title": "L17 可能缺螺丝",
+      "note": "请核对，补装后自动复检",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "L17",
+      "revision": 60,
+      "frame": "4731"
+    },
+    {
+      "name": "stale guidance piece",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 61,
+      "frame": "4735"
+    },
+    {
+      "name": "stale guidance side",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 62,
+      "frame": "4738"
+    },
+    {
+      "name": "stale guidance stream",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 63,
+      "frame": "4742"
+    },
+    {
+      "name": "stale guidance seq",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 64,
+      "frame": "4746"
+    },
+    {
+      "name": "stale guidance active_from",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 65,
+      "frame": "4749"
+    },
+    {
+      "name": "left one to go",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 25 / 26",
+      "counts": [
+        25,
+        0
+      ],
+      "zoom": "",
+      "revision": 66,
+      "frame": "4753"
+    },
+    {
+      "name": "left complete by manual last hole",
+      "kind": "turn",
+      "title": "请翻到右面",
+      "note": "左面 26 / 26 孔已确认",
+      "counts": [
+        26,
+        0
+      ],
+      "zoom": "",
+      "revision": 67,
+      "frame": "4757"
+    },
+    {
+      "name": "right one to go",
+      "kind": "scan",
+      "title": "正在检查右面",
+      "note": "本面已确认 26 / 27",
+      "counts": [
+        0,
+        26
+      ],
+      "zoom": "",
+      "revision": 68,
+      "frame": "4768"
+    },
+    {
+      "name": "right fully confirmed",
+      "kind": "turn",
+      "title": "请翻到左面",
+      "note": "右面 27 / 27 孔已确认",
+      "counts": [
+        0,
+        27
+      ],
+      "zoom": "",
+      "revision": 69,
+      "frame": "4771"
+    },
+    {
+      "name": "hold wins on uncertain ownership",
+      "kind": "hold",
+      "title": "请核对是不是同一台",
+      "note": "确认后继续本台检查",
+      "counts": [
+        0,
+        27
+      ],
+      "zoom": "",
+      "revision": 70,
+      "frame": "4782"
+    },
+    {
+      "name": "new piece starts blank",
+      "kind": "scan",
+      "title": "正在检查左面",
+      "note": "本面已确认 0 / 26",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "",
+      "revision": 71,
+      "frame": "4793"
+    },
+    {
+      "name": "English glare and matching closeup",
+      "kind": "review",
+      "title": "L17 needs a clearer view",
+      "note": "Tilt slightly to move the reflection off the hole",
+      "counts": [
+        0,
+        0
+      ],
+      "zoom": "L17",
+      "revision": 72,
+      "frame": "4797"
+    }
+  ],
+  "uncaught": []
+}

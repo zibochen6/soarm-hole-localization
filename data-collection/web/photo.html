@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOARM 拍照</title>
+  <style>
+    html { color-scheme: dark; background: #111; }
+    body { margin: 0; }
+    main {
+      box-sizing: border-box;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      justify-items: center;
+      gap: 8px;
+      height: 100dvh;
+      padding: 8px;
+    }
+    canvas { width: 100%; height: 100%; object-fit: contain; }
+    aside {
+      position: absolute;
+      top: 8vh;
+      left: min(calc(50% + 28vh + 24px), calc(100% - 184px));
+      box-sizing: border-box;
+      width: 168px;
+      padding: 16px;
+      border: 1px solid #444;
+      border-radius: 8px;
+      background: #1b1b1b;
+      color: #fff;
+      font: 14px system-ui, sans-serif;
+    }
+    aside p { margin: 0; }
+    #photo-count { font-size: 28px; font-variant-numeric: tabular-nums; }
+    #save-status { margin-top: 8px; color: #ccc; overflow-wrap: anywhere; }
+    #save-status[data-state="saved"] { color: #9fe3b1; }
+    #save-status[data-state="error"] { color: #ffb5a8; }
+    @media (max-aspect-ratio: 9/8), (max-width: 700px) {
+      main { grid-template-rows: minmax(0, 1fr) auto auto; }
+      aside { position: static; width: auto; max-width: 100%; padding: 8px 16px; }
+      aside p { display: inline; }
+      #photo-count { font-size: 18px; }
+      #save-status { margin-left: 8px; }
+    }
+    button {
+      min-width: 160px;
+      min-height: 48px;
+      padding: 8px 24px;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      color: #111;
+      font: 600 16px system-ui, sans-serif;
+      cursor: pointer;
+    }
+    button:disabled { background: #333; color: #ddd; cursor: default; }
+    button:focus-visible { outline: 2px solid #90baff; outline-offset: 2px; }
+  </style>
+  <script src="/video.js"></script>
+</head>
+<body>
+  <main>
+    <canvas id="live" aria-label="PoE 相机实时画面"></canvas>
+    <aside aria-label="采集状态">
+      <p>已采集 <strong id="photo-count">—</strong> 张</p>
+      <p id="save-status" role="status">正在读取保存记录…</p>
+    </aside>
+    <button id="capture" type="button" disabled>等待相机</button>
+  </main>
+  <script>
+    const canvas = document.querySelector("#live");
+    const button = document.querySelector("#capture");
+    let saving = false;
+    const countLabel = document.querySelector("#photo-count");
+    const statusLabel = document.querySelector("#save-status");
+    let count;
+    let slot;
+    let statusKnown = false;
+    let statusRequest = 0;
+
+    function showStatus(text, state = "") {
+      statusLabel.textContent = text;
+      statusLabel.dataset.state = state;
+      statusKnown = true;
+    }
+
+    async function syncCount() {
+      const request = ++statusRequest;
+      try {
+        const response = await fetch("/api/photo-status", {signal: AbortSignal.timeout(3000)});
+        if (!response.ok) throw new Error("暂时无法读取张数");
+        const result = await response.json();
+        if (request !== statusRequest) return;
+        count = result.count;
+        countLabel.textContent = count;
+        if (!statusKnown && !saving) {
+          showStatus(count ? "最近一张已保存" : "尚未拍照", count ? "saved" : "");
+        }
+      } catch {
+        if (count === undefined && !statusKnown) statusLabel.textContent = "正在重连保存记录…";
+      }
+    }
+
+    function render() {
+      button.disabled = saving || !preview.online;
+      button.textContent = saving ? "保存中…" : preview.online ? "拍照" : "等待相机";
+    }
+
+    const preview = new LiveVideo(canvas, render);
+    preview.onReconnect = () => !document.hidden;
+    function updatePreview() {
+      if (document.hidden) {
+        preview.pause();
+        render();
+      } else {
+        preview.start();
+      }
+    }
+    document.addEventListener("visibilitychange", updatePreview);
+    window.addEventListener("pageshow", updatePreview);
+    window.addEventListener("pagehide", () => preview.pause());
+    syncCount();
+    setInterval(() => {
+      if (!document.hidden && !saving) syncCount();
+    }, 3000);
+
+    button.addEventListener("click", async () => {
+      if (saving || !preview.online) return;
+      saving = true;
+      showStatus("正在保存…");
+      render();
+      try {
+        slot ??= "partial-" + crypto.randomUUID().replaceAll("-", "");
+        const response = await fetch("/api/photo", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({slot}),
+          signal: AbortSignal.timeout(10000),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          showStatus("保存失败，点拍照重试。"+result.error, "error");
+          return;
+        }
+        slot = undefined;
+        showStatus("最近一张已保存", "saved");
+        await syncCount();
+      } catch {
+        showStatus("暂未确认保存，点拍照重试", "error");
+      } finally {
+        saving = false;
+        render();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOARM · 数据采集</title><link rel="stylesheet" href="/style.css"></head><body><main>
+<header><div><small>SOARM / 视觉训练</small><h1>机械臂数据采集</h1></div><div id="camera" role="status">连接相机中</div></header>
+<div class="layout"><section class="viewer"><div class="bar"><b>工位相机</b><span>正立预览</span></div><div class="screen"><canvas id="live" role="img" aria-label="工位相机实时画面"></canvas><span id="offline">等待相机画面</span></div></section>
+<div class="tools"><section><div class="bar"><h2>采集会话</h2><button id="newForm">新建会话</button></div><select id="sessions" aria-label="选择会话"></select>
+<form id="setup"><label>工件编号<input name="specimen" placeholder="arm-01" maxlength="80" required></label><label>操作者<input name="operator" maxlength="80" required></label><label>采集批次<input name="batch" placeholder="day-01" maxlength="80" required></label><button class="primary">开始采集会话</button></form></section>
+<section><div class="bar"><h2>局部照片</h2><span id="partialCount"></span></div><p>让一个关节和相邻一截连杆清楚入画即可。每次拍摄单独保存，左右面可在标注时填写。</p><button class="primary" id="partial" disabled>拍当前局部</button> <button id="lastPartial" hidden>查看刚拍的原图</button></section>
+<section><details><summary>六张姿势对照照（选拍） · <span id="count">0 / 6</span></summary><p>工位能拍全时，可补拍展开、弯肘、抬腕的左右侧对照。</p><div id="photos"></div></details></section>
+<section><div class="bar"><h2>动作短片</h2><span id="clipcount"></span></div><label>拍摄任务<select id="slots"></select></label><p id="guide"></p><div class="controls"><label>时长（秒）<input id="seconds" type="number" min="2" max="120" value="20"></label><button id="record" class="primary">开始录像</button></div><p id="timer" role="status"></p></section>
+<section class="storage"><div id="notice" role="status"></div><div id="free"></div><code id="path"></code></section></div></div>
+<dialog id="zoom"><button id="dismiss">关闭原图</button><img id="full" alt="已保存的基准照片"></dialog>
+</main><script src="/video.js"></script><script src="/app.js"></script></body></html>

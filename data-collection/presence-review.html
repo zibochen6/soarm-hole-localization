@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SOARM · 孔位装配标注</title>
+    <link rel="stylesheet" href="/workbench.css" />
+    <script defer src="/workbench.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><b>SOARM</b><span>孔位装配标注</span></div>
+      <nav aria-label="工作区">
+        <button data-tab="labels" aria-current="page">人工标注</button
+        ><button data-tab="capture">现场补采</button><button data-tab="training">分类训练</button> <a href="/collect">拍照采样</a> <a href="/v8-pilot">跟图拍螺丝</a>
+      </nav>
+      <span id="globalCount" class="mono muted"></span>
+    </header>
+    <main>
+      <div id="labels" class="work">
+        <aside class="rail">
+          <h2>孔位</h2>
+          <div id="overall" class="muted"></div>
+          <progress id="progress" value="0" max="1"></progress> <label class="sr" for="search">搜索孔号</label
+          ><input id="search" type="search" placeholder="搜索孔号，如 R17" autocomplete="off" />
+          <div id="holes" aria-label="按孔号选择"></div>
+        </aside>
+        <section class="labelPane">
+          <div class="heading">
+            <div>
+              <h1 id="subject">选择孔位</h1>
+              <div id="holeProgress" class="muted"></div>
+            </div>
+            <label class="inline"
+              >查看
+              <select id="filter">
+                <option value="all">全部裁图</option>
+                <option value="pending">待标注</option>
+                <option value="installed">已安装</option>
+                <option value="unclear">无法确定</option>
+                <option value="missing">未安装</option>
+              </select></label
+            >
+          </div>
+          <div class="card viewerCard">
+            <div class="viewer">
+              <div class="imageStage">
+                <button id="zoom" class="imageButton" title="放大孔口" aria-label="放大孔口">
+                  <img id="patch" alt="当前孔口原生裁图" hidden /></button
+                ><span id="empty">正在读取裁图</span>
+              </div>
+              <div class="sampleInfo">
+                <span id="position" class="mono"></span><strong id="fileInfo"></strong
+                ><span id="batchInfo" class="mono muted"></span><span id="sizeInfo" class="muted"></span
+                ><span id="currentVote"></span
+                ><button id="original" class="textButton" title="黄框是当前裁图，点击查看整张照片">
+                  <img id="contextPatch" alt="原图周边，黄框为当前裁图" hidden /><span>查看原图位置 ↗</span>
+                </button>
+              </div>
+            </div>
+            <div class="votes" aria-label="装配状态">
+              <button data-vote="installed"><kbd>1</kbd>已安装</button
+              ><button data-vote="unclear"><kbd>2</kbd>无法确定</button
+              ><button data-vote="missing"><kbd>3</kbd>未安装</button>
+            </div>
+            <div class="pager">
+              <div><button id="previous">← 上一张</button><button id="next">下一张 →</button></div>
+              <button id="undo" disabled>撤销上次标注</button>
+            </div>
+          </div>
+          <div class="heading filmHead">
+            <h2>同孔其他视角</h2>
+            <div class="inline">
+              <button id="prevPage" aria-label="上一组视角">←</button><span class="mono" id="pageInfo"></span
+              ><button id="nextPage" aria-label="下一组视角">→</button>
+            </div>
+          </div>
+          <div id="film"></div>
+        </section>
+      </div>
+      <section id="capture" hidden class="secondary">
+        <div class="heading">
+          <div>
+            <h1>现场补采</h1>
+            <p class="muted">摆好机械臂，拍下当前角度。每个定位到的孔会加入待标注。</p>
+          </div>
+        </div>
+        <div class="captureLayout">
+          <div class="card">
+            <div class="heading">
+              <h2 id="liveTitle">定位预览</h2>
+              <span id="cameraState" class="mono muted"></span>
+            </div>
+            <div class="cameraStage">
+              <canvas id="camera" width="450" height="800" aria-label="现场预览及孔号标记"></canvas>
+            </div>
+          </div>
+          <div class="card captureTools">
+            <label for="round">采集轮次</label>
+            <div class="inline"><input id="round" maxlength="48" /><button id="newRound">新一轮</button></div>
+            <p class="muted">同一次摆放的照片使用同一轮次。重新拆装或独立摆放后，开始新一轮。</p>
+            <button id="take" class="primary">采当前画面</button
+            ><button id="resume" hidden>返回实时预览</button>
+            <div id="captureInfo" aria-live="polite"></div>
+            <div id="captureHoles" class="chips"></div>
+          </div>
+        </div>
+      </section>
+      <section id="training" hidden class="secondary">
+        <div class="heading">
+          <div>
+            <h1>分类训练</h1>
+            <p class="muted">使用当前人工标注快照，在 Jetson 上训练三分类模型。</p>
+          </div>
+          <button id="train" class="primary">开始训练</button>
+        </div>
+        <div id="classCounts" class="stats"></div>
+        <div class="card">
+          <div class="heading">
+            <h2>训练记录</h2>
+            <select id="runSelect" aria-label="选择训练记录"></select>
+          </div>
+          <div id="runResult" aria-live="polite"></div>
+        </div>
+      </section>
+      <p id="notice" role="status" aria-live="polite"></p>
+    </main>
+    <dialog id="detail">
+      <div class="heading">
+        <h2 id="detailTitle">原图位置</h2>
+        <button id="closeDetail">关闭</button>
+      </div>
+      <div id="detailBody"></div>
+    </dialog>
+  </body>
+</html>

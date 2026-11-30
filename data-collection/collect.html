@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拍照采样 · SOARM</title>
+  <link rel="stylesheet" href="/collect.css">
+  <script src="/collect.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="top"><h1>拍照采样</h1><a href="/">返回工作台</a></header>
+    <div class="station">
+      <section class="panel target" aria-labelledby="target">
+        <label class="caption" for="hole">当前孔位</label>
+        <select id="hole" disabled></select>
+        <h2 id="target">正在读取采集进度</h2>
+        <p id="hole-status" class="caption" hidden></p>
+        <div class="hole-filter">
+          <label><input type="checkbox" id="only-unshot" disabled> 只看未拍</label>
+          <span id="hole-summary" class="caption"></span>
+        </div>
+        <div class="guides">
+          <button type="button" id="show-arm" aria-label="放大整臂参考图"><canvas id="arm" width="450" height="800"></canvas><span>在机械臂哪里</span></button>
+          <button type="button" id="show-close" aria-label="放大孔口近照"><canvas id="close" width="220" height="220"></canvas><span>要拍哪一颗</span></button>
+        </div>
+      </section>
+      <section class="panel camera" aria-label="实时相机">
+        <div class="live-views">
+          <figure class="live-detail">
+            <figcaption>实时孔口近照</figcaption>
+            <div class="feed detail-feed">
+              <canvas id="camera-close" width="320" height="320" aria-label="当前孔位的实时放大画面" hidden></canvas>
+              <p id="camera-placeholder">正在连接相机…</p>
+            </div>
+          </figure>
+          <figure class="live-overview">
+            <figcaption>实时全景</figcaption>
+            <div class="feed"><canvas id="camera" width="450" height="800" aria-label="实时相机与当前孔位标记"></canvas></div>
+          </figure>
+        </div>
+        <p id="camera-status" class="caption">看清孔边和螺丝槽或孔内细节，再点拍照。</p>
+      </section>
+      <section class="panel controls" aria-label="采集操作">
+        <div class="stats">
+          <div><span>有螺丝</span><strong id="installed">—</strong><progress id="installed-bar" max="60" value="0" aria-label="有螺丝进度"></progress></div>
+          <div><span>没螺丝</span><strong id="missing">—</strong><progress id="missing-bar" max="60" value="0" aria-label="没螺丝进度"></progress></div>
+        </div>
+        <fieldset id="state-field" disabled>
+          <legend>眼前这颗螺丝</legend>
+          <div class="choices">
+            <label><input type="radio" name="truth" value="installed"> 有螺丝</label>
+            <label><input type="radio" name="truth" value="missing"> 没螺丝</label>
+          </div>
+        </fieldset>
+        <p id="instruction">正在读取上次的进度…</p>
+        <button id="primary" type="button" class="primary" disabled>拍照</button>
+        <p id="notice" role="status"></p>
+        <button type="button" id="pending-open" class="text-button" hidden>核对待确认照片</button>
+        <div class="latest" id="latest" hidden>
+          <img id="latest-crop" width="64" height="64" alt="最近一次保存的孔口">
+          <div><strong id="latest-info"></strong><br><button id="latest-open" type="button" class="text-button">查看原图 / 改孔心</button></div>
+        </div>
+      </section>
+    </div>
+    <details class="panel extra">
+      <summary>轮次和拍摄进度</summary>
+      <div id="breakdown"></div>
+      <div class="round-tools">
+        <label for="split">新轮次用途</label>
+        <select id="split"><option value="train">训练</option><option value="validation">验证</option><option value="test">独立盲测</option></select>
+        <button type="button" id="new-round">开启新轮次</button>
+        <button type="button" id="blocked">拍一张看不清</button>
+      </div>
+    </details>
+    <details class="panel extra" id="history">
+      <summary>采集历史</summary>
+      <div class="history-tools"><p class="caption">这里只显示当前孔位的记录。</p><a href="/collect-dataset.zip">导出全部有效样本</a></div>
+      <ul id="records"></ul>
+      <button type="button" id="more" hidden>更早的记录</button>
+    </details>
+  </main>
+  <dialog id="reference">
+    <div class="dialog-top"><h2>实物参考图</h2><form method="dialog"><button aria-label="关闭参考图">关闭</button></form></div>
+    <img id="reference-img" alt="带黄圈的当前孔位参考照片">
+  </dialog>
+  <dialog id="review">
+    <div class="dialog-top"><h2 id="review-title">查看实际拍到的原图</h2><form method="dialog"><button aria-label="关闭原图">关闭</button></form></div>
+    <p id="review-instruction"></p>
+    <p id="review-meta" class="caption"></p>
+    <div class="review-links">
+      <button type="button" id="zoom" class="text-button" aria-pressed="false">放大原图</button>
+      <a id="view-crop" target="_blank" rel="noopener">打开裁图</a>
+    </div>
+    <div id="frozen-scroll"><div id="frozen"><img id="original" alt="实际拍摄的原图"><span id="marker" hidden></span></div></div>
+    <div class="review-actions">
+      <button type="button" id="apply-center">保存孔心</button>
+      <button type="button" id="mark-unclear">记为看不清</button>
+      <button type="button" id="discard">作废这张</button>
+    </div>
+    <p role="status" id="review-message"></p>
+  </dialog>
+</body>
+</html>

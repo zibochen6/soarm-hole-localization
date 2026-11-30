@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" data-continuous>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="SOARM · Assembly Inspection">SOARM · 装配检查</title><link rel="stylesheet" href="/inspection.css?v=operator1">
+<script defer src="/preview.js?v=marker-status1"></script><script defer src="/inspection.js?v=operator1"></script></head>
+<body><main>
+<header class="station-header">
+ <h1><b>SOARM</b><span data-en="Assembly Inspection">装配检查</span></h1>
+ <span id="station-mode" hidden></span>
+ <span id="connection" data-online="false">相机连接中</span>
+ <button id="settings-open" type="button" aria-haspopup="dialog" data-en="Settings">设置</button>
+</header>
+<nav class="station-views" aria-label="检查视图" data-en-label="Inspection view">
+ <button type="button" id="view-camera" aria-pressed="true" data-en="Camera">相机</button>
+ <button type="button" id="view-holes" aria-pressed="false" data-en="Holes">孔位</button>
+</nav>
+<div class="station" id="station">
+ <svg id="zoom-links" aria-hidden="true" hidden></svg>
+ <section class="live" aria-label="实时画面" data-en-label="Live view">
+  <div class="camera-caption"><strong data-en="Live view">实时画面</strong><span id="side">正在连接相机</span></div>
+  <div class="camera" id="camera">
+  <canvas id="cam" width="450" height="800" aria-label="实时相机画面" data-en-label="Live camera image"></canvas>
+  <canvas id="marks" width="450" height="800" aria-label="同帧孔位标记" data-en-label="Hole markers for the current frame"></canvas>
+  <div id="zoom-pins" aria-hidden="true"></div>
+  </div>
+</section>
+ <section class="summary" id="inspection-summary" aria-label="本台检查" data-en-label="Workpiece inspection">
+  <div class="operator-message">
+   <div class="instruction" id="instruction" role="status" aria-atomic="true">
+    <span id="symbol" aria-hidden="true"></span>
+    <h2 id="guide">正在连接工位</h2><p id="guide-note" hidden></p>
+   </div>
+   <button type="button" id="resume" hidden data-en="Same workpiece · Resume">仍是本台，继续检查</button>
+   <button type="button" id="handoff" hidden data-en="New workpiece in place">已换下一台</button>
+   <p id="error" role="alert" hidden></p>
+  </div>
+  <div id="zoom-work" hidden>
+   <div class="zoom-options" role="group" aria-label="异常孔位放大方式" data-en-label="Hole magnification mode"><button type="button" id="zoom-one" aria-pressed="true" data-en="Zoom one">单孔放大</button><button type="button" id="zoom-all" aria-pressed="false" data-en="Zoom all">全部放大</button></div>
+   <div id="bubble-rail" aria-label="当前画面的异常孔位" data-en-label="Visible holes needing attention" hidden></div>
+   <div id="zoom-pages" hidden>
+    <button id="zoom-prev" type="button" aria-label="上一组异常孔" data-en-label="Previous group of holes">‹</button>
+    <span id="zoom-page-label"></span>
+    <button id="zoom-next" type="button" aria-label="下一组异常孔" data-en-label="Next group of holes">›</button>
+   </div>
+  </div>
+ </section>
+ <div class="inspection-footer">
+  <details id="details">
+   <summary data-en="Inspection details">检查详情</summary>
+   <div class="details-body">
+    <p id="details-empty" data-en="No workpiece under inspection">当前没有在检工件</p>
+    <div id="piece-details" hidden>
+    <p id="piece-name"></p>
+<div class="progresses">
+ <div><p class="metric-label" id="metric-label" data-en="Screws confirmed installed">机器已确认有螺丝</p><p class="metric"><strong id="total">—</strong><span> / 53</span></p></div>
+ <div><p class="metric-label" data-en="Left side">左面</p><p class="metric" id="left-value">— / 26</p><progress id="left" aria-label="左面确认孔数" data-en-label="Confirmed holes on the left" max="26" value="0"></progress></div>
+ <div><p class="metric-label" data-en="Right side">右面</p><p class="metric" id="right-value">— / 27</p><progress id="right" aria-label="右面确认孔数" data-en-label="Confirmed holes on the right" max="27" value="0"></progress></div>
+</div>
+   <p id="qualification"></p>
+   <p id="live-feedback" hidden></p>
+   <p id="debug-status" hidden></p><div id="faces"></div>
+   <div class="legend"><span data-en="○ Not captured">○ 未拍到</span><span class="seen" data-en="● Awaiting classification">● 待判定</span><span class="unclear" data-en="? Unclear">? 看不清</span><span class="installed" data-en="✓ Installed">✓ 有螺丝</span><span class="missing" data-en="× Missing screw">× 缺螺丝</span></div>
+    </div>
+   </div>
+  </details>
+ </div>
+</div>
+<!-- The shared camera preview expects these elements when it starts. -->
+<div hidden><div id="ids"></div><p id="hint"></p><span id="count"></span><span id="seq"></span><button id="toggle" type="button"></button></div>
+</main>
+<dialog id="settings" aria-labelledby="settings-title">
+ <div class="dialog-head"><h2 id="settings-title" data-en="Settings">设置</h2><button id="settings-close" type="button" data-en="Close">关闭</button></div>
+ <div class="settings-options">
+  <div class="setting-row"><span data-en="Language">界面语言</span><div class="language-options" role="group" aria-label="界面语言" data-en-label="Interface language">
+   <button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="true">中文</button>
+   <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+  </div></div>
+  <label><span data-en="Show hole IDs">显示孔位编号</span><input id="show-hole-ids" type="checkbox" checked></label>
+  <label><span data-en="Magnification mode">放大方式</span><select id="settings-zoom"><option value="one" data-en="Zoom one">单孔放大</option><option value="all" data-en="Zoom all">全部放大</option></select></label>
+  <label><span data-en="Magnification">放大倍率</span><select id="settings-scale"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+  <label><span data-en="Debug · Model scores">Debug · 模型分数</span><input id="settings-debug" type="checkbox"></label>
+  <label><span data-en="Debug refresh">Debug 刷新</span><select id="settings-refresh"><option value="500" data-en="0.5 s">0.5 秒</option><option value="1000" data-en="1 s">1 秒</option><option value="2000" data-en="2 s">2 秒</option></select></label>
+ </div>
+ <section id="trial-reset-tools" class="trial-reset" hidden>
+  <button id="trial-reset-open" type="button" data-en="Reset inspection">清除检测状态</button>
+  <div id="trial-reset-confirm" hidden>
+   <p data-en="Start a new test round at 0/53? The previous round and its photos will be kept.">从 0/53 开始新一轮测试？上一轮结果和照片会保留。</p>
+   <div class="trial-reset-actions">
+    <button id="trial-reset-cancel" type="button" data-en="Cancel">取消</button>
+    <button id="trial-reset-submit" type="button" data-en="Start new test">确认重新测试</button>
+   </div>
+  </div>
+  <p id="settings-error" class="action-error" role="alert" hidden></p>
+ </section>
+</dialog>
+<dialog id="detail" aria-labelledby="hole-title"><div class="dialog-head"><h2 id="hole-title"></h2><button id="close" aria-label="关闭孔位详情" data-en-label="Close hole details" data-en="Close">关闭</button></div>
+<p id="hole-status" role="status"></p><figure id="evidence" hidden><img id="photo" alt="该孔位的相机原帧局部" data-en-alt="Close-up of this hole from the original camera frame"><figcaption id="frame"></figcaption></figure>
+<p id="detail-error" class="action-error" role="alert" hidden></p><button type="button" id="confirm-installed" class="confirm-installed" hidden data-en="Confirm installed">确认已安装</button><button type="button" id="recheck" hidden data-en="Recheck this hole">重新检查此孔</button></dialog>
+</body></html>

@@ -1,0 +1,4 @@
+image,clip,split,face,specimen,batch
+demo_right_0001.jpg,demo_right,train,R,arm01,day01
+demo_right_0002.jpg,demo_right,train,U,arm01,day01
+demo_left_0001.jpg,demo_left,val,L,arm02,day02

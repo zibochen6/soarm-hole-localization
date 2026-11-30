@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOARM · 实时孔位</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191b;color:#eef5f3;font:16px/1.5 system-ui,sans-serif}main{width:fit-content;max-width:100%;margin:auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}h1{font-size:21px;margin:0}section{display:flex;align-items:flex-start;gap:12px}.camera{width:clamp(224px,48vh,600px);aspect-ratio:9/16;background:#192629;border-radius:8px;overflow:hidden}canvas{display:block;width:100%;height:100%}aside{width:245px;padding:16px;border:1px solid #375052;border-radius:8px}strong{display:block;font-size:22px}p{color:#b3c9c7;margin:12px 0}small{display:block;color:#9fb7b5}button{color:#c5eeeb;background:#1a2b2f;padding:5px 9px;border:1px solid #436167;border-radius:5px;cursor:pointer;font:inherit}button.active{border-color:#76e8e3;color:white}#ids{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}#ids button{font:13px ui-monospace,monospace}footer{font:12px ui-monospace,monospace;color:#9db2b4}@media(max-width:565px){section{flex-direction:column}.camera{width:min(92vw,39vh);margin:auto}aside{width:100%}main{width:100%}}
+</style><main><header><h1>SOARM · 实时孔位</h1><button id="toggle">暂停</button></header><section>
+<div class="camera"><canvas id="cam" width="450" height="800" aria-label="相机画面与孔心编号"></canvas></div>
+<aside><small id="side">正在连接工位相机</small><strong id="count">等待画面</strong><div id="ids"></div>
+<p id="hint">让一个孔组朝向相机，停稳片刻。</p><small>圆圈标记孔心。点击孔号可在画面中突出该孔。</small><footer id="seq"></footer></aside></section></main>
+<script>
+const $=s=>document.getElementById(s),ctx=$('cam').getContext('2d');
+let running=true,version=-1,previousImage=null,meta=null,selected='',epoch=0,modelVersion='';
+function paint(){
+ if(!previousImage||!meta)return;
+ const c=$('cam'),{width:w,height:h,points}=meta;
+ if(c.width!==previousImage.width||c.height!==previousImage.height){c.width=previousImage.width;c.height=previousImage.height;}
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(previousImage,0,0);ctx.scale(c.width/w,c.height/h);
+ ctx.font='bold 11px monospace';ctx.lineJoin='round';const placed=[];
+ for(const p of points){
+  const color=p.id===selected?'#ffe780':'#79f3f0';
+  ctx.beginPath();ctx.arc(p.x,p.y,selected===p.id?7:4.5,0,2*Math.PI);
+  ctx.strokeStyle='#11252c';ctx.lineWidth=3.4;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=1.45;ctx.stroke();
+ }
+ for(const p of [...points].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))){
+  if(selected && points.some(q=>q.id===selected) && p.id!==selected)continue;
+  const offsets=[[8,-8],[-31,-8],[8,16],[-31,16],[8,-18],[-31,26],[18,5],[-40,4],[22,-21],[-42,-20],[20,27],[-42,28]];
+  let text=null;
+  for(const [dx,dy] of offsets){
+   const x=Math.max(1,Math.min(w-25,p.x+dx)),y=Math.max(12,Math.min(h-2,p.y+dy));
+   if(placed.some(([a,b])=>Math.abs(a-x)<24&&Math.abs(b-y)<11))continue;
+   if(points.some(q=>q.x>x-4&&q.x<x+25&&q.y>y-14&&q.y<y+4))continue;
+   text=[x,y];break;
+  }
+  if(!text)continue;placed.push(text);
+  const [x,y]=text;
+  const endX=Math.max(x,Math.min(x+21,p.x)), endY=Math.max(y-9,Math.min(y,p.y));
+  const dx=endX-p.x,dy=endY-p.y,len=Math.hypot(dx,dy);
+  if(len>7){
+   ctx.beginPath();ctx.moveTo(p.x+5*dx/len,p.y+5*dy/len);ctx.lineTo(endX,endY);
+   ctx.strokeStyle='#10343a';ctx.lineWidth=2.2;ctx.stroke();
+   ctx.strokeStyle='#9fe7e7';ctx.lineWidth=.8;ctx.stroke();
+  }
+  ctx.strokeStyle='#09232c';ctx.lineWidth=3;ctx.strokeText(p.id,x,y);
+  ctx.fillStyle=p.id===selected?'#ffe780':'#a6ffff';ctx.fillText(p.id,x,y);
+ }
+}
+function refresh(){
+ const ids=meta.points.map(p=>p.id);
+ if($('ids').dataset.ids!==ids.join()){
+  $('ids').replaceChildren(...ids.map(id=>{const b=document.createElement('button');b.textContent=id;b.onclick=()=>{selected=selected===id?'':id;refresh();paint()};return b}));
+  $('ids').dataset.ids=ids.join();
+ }
+ for(const b of $('ids').children)b.classList.toggle('active',b.textContent===selected);
+ $('side').textContent=({R:'右侧',L:'左侧',U:'面别待定'})[meta.side];
+ $('count').textContent='当前定位 '+ids.length+' 孔';
+ $('hint').textContent=ids.length?'缓慢转动机械臂，观察同一孔号能否跟随。':'请将一个完整孔组朝向相机，停稳后再靠近。';
+ if(ids.includes(selected) && (selected==="L23" || selected==="L24")) {
+   $('hint').textContent=selected+" 是左腕连接板上排的试用孔号。";
+ }
+ $('seq').textContent=(modelVersion ? '模型 '+modelVersion+' · ' : '')+'相机帧 #'+meta.seq;
+}
+$('toggle').onclick=()=>{running=!running;epoch++;$('toggle').textContent=running?'暂停':'继续';if(!running)$('side').textContent='已暂停';};
+async function loop(){
+ let delay=0;const token=epoch;
+ if(running&&!document.hidden){
+  try{
+   const r=await fetch('/frame?after='+version,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+   if(!r.ok)throw Error();
+   const m=JSON.parse(r.headers.get('X-Holes'));
+   const model=r.headers.get('X-SOARM-Hole-Model')||'';
+   const image=await createImageBitmap(await r.blob());
+   if(token!==epoch||!running){image.close()}else{
+    previousImage?.close();previousImage=image;meta=m;modelVersion=model;version=Number(r.headers.get('X-Hole-Frame'));paint();refresh();
+   }
+  }catch{
+   if(token===epoch){previousImage?.close();previousImage=null;meta=null;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,$('cam').width,$('cam').height);
+    $('side').textContent='相机连接中';$('count').textContent='等待新画面';$('ids').replaceChildren();delete $('ids').dataset.ids;$('seq').textContent='';}
+   delay=450;
+  }
+ }else delay=200;
+ setTimeout(loop,delay);
+}
+loop();
+</script></html>

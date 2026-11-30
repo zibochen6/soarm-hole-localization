@@ -1,0 +1,258 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOARM · 低延迟实时孔位</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191b;color:#eef5f3;font:16px/1.5 system-ui,sans-serif}main{width:fit-content;max-width:100%;margin:auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}h1{font-size:21px;margin:0}section{display:flex;align-items:flex-start;gap:12px}.camera{position:relative;width:clamp(224px,48vh,600px);aspect-ratio:9/16;background:#192629;border-radius:8px;overflow:hidden}canvas{display:block;width:100%;height:100%}aside{width:245px;padding:16px;border:1px solid #375052;border-radius:8px}strong{display:block;font-size:22px}p{color:#b3c9c7;margin:12px 0}small{display:block;color:#9fb7b5}button{color:#c5eeeb;background:#1a2b2f;padding:5px 9px;border:1px solid #436167;border-radius:5px;cursor:pointer;font:inherit}button.active{border-color:#76e8e3;color:white}#ids{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}#ids button{font:13px ui-monospace,monospace}footer{font:12px ui-monospace,monospace;color:#9db2b4}@media(max-width:565px){section{flex-direction:column}.camera{position:relative;width:min(92vw,39vh);margin:auto}aside{width:100%}main{width:100%}}
+#marks{position:absolute;inset:0;pointer-events:none}</style><main><header><h1>SOARM · 低延迟实时孔位</h1><a href="/compare" style="color:#a6dad7;font-size:14px">同帧对照</a><button id="toggle">暂停</button></header><section>
+<div class="camera"><canvas id="cam" width="450" height="800" aria-label="相机画面"></canvas><canvas id="marks" width="450" height="800" aria-label="当前帧孔位"></canvas></div>
+<aside><small id="side">正在连接工位相机</small><strong id="count">等待画面</strong><div id="ids"></div>
+<p id="hint">让一个孔组朝向相机，停稳片刻。</p><small>圆圈标记孔心。点击孔号可在画面中突出该孔。</small><footer id="seq"></footer></aside></section></main>
+<script>
+const $=s=>document.getElementById(s),ctx=$('marks').getContext('2d'),videoCtx=$('cam').getContext('2d');
+let running=true,previousImage=null,meta=null,selected='',epoch=0,modelVersion='';
+const labelOffsets=new Map();
+const offsets=[[8,-8],[-31,-8],[8,16],[-31,16],[8,-18],[-31,26],[18,5],[-40,4],[22,-21],[-42,-20],[20,27],[-42,28]];
+function setText(id,text){
+ const element=$(id);
+ if(element.textContent!==text)element.textContent=text;
+}
+function paint(markerColor, focusedId=selected){
+ if(!previousImage||!meta)return;
+ const c=$('marks'),{width:w,height:h,points}=meta;
+ if(c.width!==previousImage.width||c.height!==previousImage.height){c.width=previousImage.width;c.height=previousImage.height;}
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.scale(c.width/w,c.height/h);
+ for(const p of points){
+  const color=markerColor?.(p.id) ?? (p.id===selected?'#ffe780':'#79f3f0');
+  ctx.beginPath();ctx.arc(p.x,p.y,focusedId===p.id?7:4.5,0,2*Math.PI);
+  ctx.strokeStyle='#11252c';ctx.lineWidth=3.4;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=1.45;ctx.stroke();
+ }
+ if(document.documentElement.dataset.holeIds==='hidden')return;
+ ctx.font='bold 11px monospace';ctx.lineJoin='round';const placed=[];
+ const drawOrder=[...points].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected)
+  ||Number(labelOffsets.has(b.id))-Number(labelOffsets.has(a.id)));
+ for(const p of drawOrder){
+  if(selected && points.some(q=>q.id===selected) && p.id!==selected)continue;
+  const previous=labelOffsets.get(p.id);
+  const candidates=previous?[previous,...offsets]:offsets;
+  let text=null;
+  for(const offset of candidates){
+   const [dx,dy]=offset;
+   const x=Math.max(1,Math.min(w-25,p.x+dx)),y=Math.max(12,Math.min(h-2,p.y+dy));
+   if(placed.some(([a,b])=>Math.abs(a-x)<24&&Math.abs(b-y)<11))continue;
+   if(points.some(q=>q.x>x-4&&q.x<x+25&&q.y>y-14&&q.y<y+4))continue;
+   text=[x,y];labelOffsets.set(p.id,offset);break;
+  }
+  if(!text)continue;placed.push(text);
+  const [x,y]=text;
+  const endX=Math.max(x,Math.min(x+21,p.x)), endY=Math.max(y-9,Math.min(y,p.y));
+  const dx=endX-p.x,dy=endY-p.y,len=Math.hypot(dx,dy);
+  const labelColor=markerColor?.(p.id);
+  const clearance=p.id===focusedId?8:5;
+  if(len>clearance+2){
+   ctx.beginPath();ctx.moveTo(p.x+clearance*dx/len,p.y+clearance*dy/len);ctx.lineTo(endX,endY);
+   ctx.strokeStyle='#10343a';ctx.lineWidth=2.2;ctx.stroke();
+   ctx.strokeStyle=labelColor??'#9fe7e7';ctx.lineWidth=.8;ctx.stroke();
+  }
+  ctx.strokeStyle='#09232c';ctx.lineWidth=3;ctx.strokeText(p.id,x,y);
+  ctx.fillStyle=labelColor??(p.id===selected?'#ffe780':'#a6ffff');ctx.fillText(p.id,x,y);
+ }
+}
+function refresh(){
+ const ids=meta.points.map(p=>p.id);
+ const list=$('ids');
+ if(list.dataset.ids!==ids.join()){
+  const buttons=new Map([...list.children].map(b=>[b.dataset.hole,b]));
+  for(const [id,button] of buttons)if(!ids.includes(id))button.remove();
+  ids.forEach((id,index)=>{
+   let button=buttons.get(id);
+   if(!button){
+    button=document.createElement('button');
+    button.dataset.hole=id;
+    button.textContent=id;
+    button.onclick=()=>{selected=selected===id?'':id;refresh();paint()};
+   }
+   if(list.children[index]!==button)list.insertBefore(button,list.children[index]||null);
+  });
+  list.dataset.ids=ids.join();
+ }
+ for(const button of list.children)button.classList.toggle('active',button.dataset.hole===selected);
+ setText('side',({R:'右侧',L:'左侧',U:'正在核对孔位'})[meta.side]);
+ setText('count','当前定位 '+ids.length+' 孔');
+ let hint=ids.length?'缓慢转动机械臂，观察同一孔号能否跟随。':'请将一个完整孔组朝向相机，停稳后再靠近。';
+ if(ids.includes(selected)){
+  if(selected==='L23'||selected==='L24')hint=selected+' 是左腕连接板上排的试用孔号。';
+  if(holeDescriptions.has(selected))hint=holeDescriptions.get(selected);
+ }
+ setText('hint',hint);
+ setText('seq',(modelVersion?'模型 '+modelVersion+' · ':'')+'相机帧 #'+meta.seq);
+}
+const holeDescriptions=new Map([
+ ['L25','L25是左侧连杆四孔板的第四个孔。'],
+ ['L26','L26是左夹爪四个外围孔中间的孔。'],
+]);
+const PAIR_WAIT_MS=26, MAX_HOLE_AGE_MS=650, CAMERA_TIMEOUT_MS=500;
+const sampleWidth=450,sampleHeight=800,patchRadius=5,patchSize=11;
+const probe=new OffscreenCanvas(sampleWidth,sampleHeight);
+const probeCtx=probe.getContext('2d',{willReadFrequently:true});
+const detections=new Map(), references=new Map();
+let picture=null, lastVideoAt=0, controller=null, wakePair=null, verificationPixels=null;
+const stage=$('cam');
+
+function samplePatch(point){
+ const x=Math.round(point.x),y=Math.round(point.y);
+ if(x<patchRadius||y<patchRadius||x>=sampleWidth-patchRadius||y>=sampleHeight-patchRadius)return null;
+ if(!verificationPixels){
+  probeCtx.drawImage(previousImage,0,0,sampleWidth,sampleHeight);
+  verificationPixels=probeCtx.getImageData(0,0,sampleWidth,sampleHeight).data;
+ }
+ const values=new Float32Array(patchSize*patchSize);
+ let sum=0,squared=0,index=0;
+ for(let dy=-patchRadius;dy<=patchRadius;dy++){
+  for(let dx=-patchRadius;dx<=patchRadius;dx++){
+   const i=4*((y+dy)*sampleWidth+x+dx);
+   const lum=(77*verificationPixels[i]+150*verificationPixels[i+1]+29*verificationPixels[i+2])/256;
+   values[index++]=lum;sum+=lum;squared+=lum*lum;
+  }
+ }
+ const variance=squared-sum*sum/values.length;
+ return variance>=36*values.length?{values,sum,variance}:null;
+}
+
+function sameHole(reference,current){
+ if(!reference||!current)return false;
+ let diff=0,centerDiff=0,cross=0;
+ for(let i=0;i<reference.values.length;i++){
+  const a=reference.values[i],b=current.values[i],delta=Math.abs(a-b);
+  diff+=delta;cross+=a*b;
+  if(i%patchSize>=3&&i%patchSize<=7&&i>=3*patchSize&&i<8*patchSize)centerDiff+=delta;
+ }
+ const similarity=(cross-reference.sum*current.sum/reference.values.length)/Math.sqrt(reference.variance*current.variance);
+ return diff<=5*reference.values.length&&centerDiff<=125&&similarity>=.95;
+}
+
+function exactDetection(frame){
+ const result=detections.get(frame.version);
+ return result?.stream===frame.stream&&result.seq===frame.seq?result:null;
+}
+
+function drawConfirmedHoles(result){
+ const now=performance.now();
+ const side=result?.side==='L'||result?.side==='R'?result.side:meta?.side;
+ if(side!==meta?.side&&meta?.side!=='U'){references.clear();labelOffsets.clear()}
+ const points=[], confirmed=new Set();
+ for(const point of result?.points??[]){
+  // A stable patch can absorb small coordinate changes from the model.
+  const old=references.get(point.id);
+  const stable=old&&Math.hypot(point.x-old.point.x,point.y-old.point.y)<=1.5
+   &&sameHole(old.patch,samplePatch(old.point));
+  const chosen=stable?{...point,x:old.point.x,y:old.point.y}:point;
+  const patch=samplePatch(chosen);
+  points.push(chosen);confirmed.add(point.id);
+  references.set(point.id,{point:chosen,patch,at:now,keyframe:result.keyframe,
+   anchorAge:result.anchor_age_ms,oldest:result.oldest_confirmation_ms});
+ }
+ const retained=[];
+ for(const [id,reference] of references){
+  if(now-reference.at>MAX_HOLE_AGE_MS||id[0]!==side){references.delete(id);continue}
+  if(confirmed.has(id))continue;
+  const point=reference.point;
+  if(points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<5.8)
+      ||!sameHole(reference.patch,samplePatch(point))){
+   references.delete(id);
+   continue;
+  }
+  points.push(point);retained.push(reference);
+ }
+ points.sort((a,b)=>a.id.localeCompare(b.id));
+ const recent=retained.reduce((latest,r)=>!latest||r.at>latest.at?r:latest,null);
+ const oldest=Math.max(result?.oldest_confirmation_ms??-1,
+  ...retained.map(r=>r.oldest==null?-1:r.oldest+now-r.at));
+ meta={...result,seq:picture.seq,side:points.length?side:'U',points,width:sampleWidth,height:sampleHeight,
+  keyframe:result?.keyframe??recent?.keyframe??null};
+ paint();refresh();
+ stage.dataset.overlay=points.length?picture.seq:'';
+ stage.dataset.points=String(points.length);
+ const age=result?.anchor_age_ms??(recent?.anchorAge==null?null:recent.anchorAge+now-recent.at);
+ stage.dataset.age=age??'';stage.dataset.oldest=oldest>=0?oldest:'';
+ stage.dataset.anchor=meta.keyframe??'';
+}
+
+function disconnect(){
+ picture=null;meta=null;references.clear();labelOffsets.clear();detections.clear();
+ previousImage?.close();previousImage=null;verificationPixels=null;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,stage.width,stage.height);videoCtx.clearRect(0,0,stage.width,stage.height);
+ for(const key of ['seq','overlay','points','age','oldest','anchor'])stage.dataset[key]='';
+ setText('side','相机连接中');setText('count','等待新画面');setText('seq','');setText('hint','');
+ $('ids').replaceChildren();delete $('ids').dataset.ids;
+}
+
+const delay=ms=>new Promise(done=>setTimeout(done,ms));
+function waitForDetection(frame){
+ if(exactDetection(frame))return;
+ return new Promise(resolve=>{
+  const finish=()=>{clearTimeout(timer);wakePair=null;resolve()};
+  const timer=setTimeout(finish,PAIR_WAIT_MS);
+  wakePair={frame,finish};
+ });
+}
+function showPreview(image,frame){
+ if(picture&&picture.stream!==frame.stream){references.clear();labelOffsets.clear();meta=null}
+ previousImage?.close();previousImage=image;verificationPixels=null;
+ if(stage.width!==image.width||stage.height!==image.height){stage.width=image.width;stage.height=image.height}
+ videoCtx.drawImage(image,0,0);
+ picture=frame;modelVersion=frame.model;lastVideoAt=performance.now();
+ stage.dataset.seq=frame.seq;stage.dataset.arrival=frame.arrival;
+ drawConfirmedHoles(exactDetection(frame));
+}
+async function receive(kind,token,abort){
+ let after=-1,queued=null,decoding=false;
+ const active=()=>token===epoch&&!abort.aborted;
+ // Fetch the next camera packet as soon as its predecessor has arrived. The decoder
+ // holds at most the frame being decoded and the newest frame received in the meantime.
+ async function drawNewest(){
+  if(decoding)return;
+  decoding=true;
+  try{
+   while(queued&&active()){
+    const frame=queued;queued=null;
+    try{
+     const image=await createImageBitmap(frame.blob);
+     if(active())await waitForDetection(frame);
+     if(!active()){image.close();return}
+     showPreview(image,frame);
+    }catch{if(active()&&performance.now()-lastVideoAt>CAMERA_TIMEOUT_MS)disconnect()}
+   }
+  }finally{decoding=false}
+ }
+ while(active()){
+  try{
+   const res=await fetch('/'+kind+'?after='+after,{cache:'no-store',signal:AbortSignal.any([abort,AbortSignal.timeout(2400)])});
+   if(!res.ok)throw Error('camera');
+   if(kind==='video'){
+    const blob=await res.blob();if(!active())return;
+    after=Number(res.headers.get('X-Hole-Frame'));
+    queued={seq:res.headers.get('X-Camera-Seq'),stream:res.headers.get('X-Stream-ID'),version:after,
+            model:res.headers.get('X-SOARM-Hole-Model')||'',arrival:res.headers.get('X-Preview-Mono')||'',blob};
+    void drawNewest();
+   }else{
+    const data=await res.json();if(!active())return;
+    after=data.version;detections.set(data.version,data);
+    if(detections.size>6)detections.delete(detections.keys().next().value);
+    if(wakePair&&exactDetection(wakePair.frame))wakePair.finish();
+    if(picture&&exactDetection(picture)===data&&performance.now()-lastVideoAt<100)drawConfirmedHoles(data);
+   }
+  }catch(error){
+   if(!active())return;
+   if(kind==='video'&&performance.now()-lastVideoAt>CAMERA_TIMEOUT_MS)disconnect();await delay(80);
+  }
+ }
+}
+function start(){
+ epoch++;controller?.abort();wakePair?.finish();controller=new AbortController();
+ if(!running||document.hidden)return;
+ disconnect();const token=epoch;receive('video',token,controller.signal);receive('points',token,controller.signal);
+}
+setInterval(()=>{if(!running||document.hidden||!picture)return;const age=performance.now()-lastVideoAt;
+ if(age>CAMERA_TIMEOUT_MS)disconnect()
+},25);
+$('toggle').onclick=()=>{running=!running;$('toggle').textContent=running?'暂停':'继续';start();if(!running)$('side').textContent='已暂停'};
+document.addEventListener('visibilitychange',start);start();
+</script></html>

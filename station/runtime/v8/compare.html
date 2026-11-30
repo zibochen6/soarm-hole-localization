@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOARM · 难例同帧对照</title>
+<style>*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:16px;background:#101819;color:#e7efeb;font:16px/1.5 system-ui}header,nav,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:24px}h2{font-size:18px;margin:4px 0}a{color:#99dcd4}select,button{font:inherit;background:#203233;color:white;border:1px solid #476564;border-radius:6px;padding:6px}button:disabled{opacity:.45}main{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin:15px 0}canvas{width:100%;height:auto;background:#172426}output{color:#ace3d9}label{display:flex;align-items:center;gap:5px}small{color:#b8ccca}p{margin:7px 0}@media(max-width:600px){main{gap:4px}nav{gap:6px}}</style>
+<header><h1>难例同帧对照</h1><nav><a href="/quality">验收成绩</a><a href="/capture">独立采集</a></nav></header><nav>
+<label>数据 <select id="set"><option value="/review.json">10 个难例姿态</option><option value="/series/val.json">独立验证</option><option value="/series/blind.json">独立盲测</option><option value="/series/regression.json">51 张回归图</option><option value="/series/archive.json">1,069 帧历史回放</option></select></label><label>姿态 <select id="pose"><option value="">全部</option></select></label><label>候选 <select id="v"><option value="both">新权重和规则</option><option value="rules">仅改规则</option><option value="weights">仅换权重</option></select></label>
+<label>输出 <select id="stage"><option value="quick">首次定位</option><option value="full">原图复检</option><option value="shown">实时回放</option></select></label>
+<label>筛选 <select id="filter"><option value="">全部帧</option><option value="miss">含漏检</option><option value="loss">含退步孔</option></select></label>
+<button id="back">上一帧</button><button id="fwd">下一帧</button></nav><p><output id="meta" aria-live="polite">正在读取结果…</output></p>
+<main><article><h2>v7 切换前</h2><canvas id="a" width="450" height="800"></canvas><div id="sa"></div></article><article><h2 id="title">v8 权重和规则</h2><canvas id="b" width="450" height="800"></canvas><div id="sb"></div></article></main>
+<small>青圈为命中，红十字为漏检，橙圈为未命中的预测。框线为模型给出的局部区域，点击图像可切换孔号标签。</small>
+<details id="diagnosis" hidden><summary>逐孔查看漏检环节</summary>
+<label>孔号 <select id="hole"></select></label><p id="traceOld"></p><p id="traceNew"></p></details>
+<script>
+const el=id=>document.getElementById(id);let data=[],rows=[],i=0,labels=true,rev=0;const variants={both:'新权重和规则',rules:'仅改规则',weights:'仅换权重'};
+function layer(r,v){return r[v]?.[el('stage').value]}
+function measure(r,d){const xy=Object.fromEntries(d?.points||[]);let hits=new Set(),miss=[],fp=[];for(let [n,t] of Object.entries(r.truth)){if(t.state!=='visible')continue;let p=xy[n];if(p&&Math.hypot(p[0]-t.xy[0],p[1]-t.xy[1])<=5)hits.add(n);else miss.push(n)}for(let n in xy)if(!hits.has(n)&&(!r.partial||n in r.truth)&&r.truth[n]?.state!=='uncertain')fp.push(n);return {hits,miss,fp}}
+function subset(){const v=el('v').value,kind=el('filter').value;rows=data.filter(r=>{if(el('pose').value&&String(r.case)!==el('pose').value)return false;if(!kind)return true;let a=layer(r,'baseline'),b=layer(r,v);if(!a||!b)return false;const A=measure(r,a),B=measure(r,b);return kind==='miss'?B.miss.length>0:[...A.hits].some(n=>!B.hits.has(n))});i=0;show()}
+function panel(id,r,d,img){const ctx=el(id).getContext('2d');ctx.drawImage(img,0,0,450,800);if(!d){el('s'+id).textContent='该阶段尚无结果';return}let m=measure(r,d);ctx.lineWidth=.8;ctx.strokeStyle='#b8d9b6';for(const q of Object.values(d.boxes||{}))ctx.strokeRect(q[0],q[1],q[2]-q[0],q[3]-q[1]);function label(n,x,y){if(!labels)return;ctx.font='bold 9px monospace';ctx.lineWidth=2;ctx.strokeStyle='#162020';ctx.strokeText(n,x+4,y-4);ctx.fillText(n,x+4,y-4)}for(const [n,[x,y]] of d.points){ctx.strokeStyle=ctx.fillStyle=m.hits.has(n)?'#45efed':m.fp.includes(n)?'#ffab52':'#b4bac0';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.stroke();label(n,x,y)}for(const n of m.miss){const [x,y]=r.truth[n].xy;ctx.strokeStyle=ctx.fillStyle='#ff4f66';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-3,y-3);ctx.lineTo(x+3,y+3);ctx.moveTo(x+3,y-3);ctx.lineTo(x-3,y+3);ctx.stroke();label(n,x,y)}el('s'+id).textContent='命中 '+m.hits.size+' / '+(m.hits.size+m.miss.length)+'，漏孔 '+(m.miss.join('、')||'无')+'，未命中预测 '+(m.fp.join('、')||'无')}
+async function show(){let serial=++rev,r=rows[i];refreshTrace(r);el('back').disabled=i<=0;el('fwd').disabled=i>=rows.length-1;el('title').textContent=variants[el('v').value];if(!r){el('meta').textContent=data.length?'没有符合条件的帧':'逐帧结果准备中';for(const id of ['a','b']){el(id).getContext('2d').clearRect(0,0,450,800);el('s'+id).textContent=''}return}el('meta').textContent=(i+1)+' / '+rows.length+' · '+r.case+' · '+(r.side==='L'?'左面':'右面')+(el('set').value.endsWith('/regression.json')?' · 回归照片 #':' · 相机帧 #')+r.seq+(r.screenshot_seq?' · 同姿态截图 #'+r.screenshot_seq:'');const image=new Image();image.src=r.image||'/image/'+r.seq;await image.decode();if(rev!==serial)return;panel('a',r,layer(r,'baseline'),image);panel('b',r,layer(r,el('v').value),image)}
+let traceRequest=0,traceRow=null;
+function coord(p){return p?'（'+p.map(x=>Number(x).toFixed(1)).join('，')+'）':'无'}
+async function refreshTrace(r){
+ const serial=++traceRequest,d=el('diagnosis'),selector=el('hole');
+ traceRow=r;d.hidden=!r||el('set').value!='/review.json';
+ if(d.hidden||!d.open)return;
+ const ids=Object.keys(r.truth).sort(),previous=selector.value;
+ selector.replaceChildren(...ids.map(n=>new Option(n,n)));
+ selector.value=ids.includes(previous)?previous:(measure(r,layer(r,el('v').value)).miss[0]||ids[0]);
+ el('traceOld').textContent=el('traceNew').textContent='读取中…';
+ try{
+  const response=await fetch('/trace/'+encodeURIComponent(r.seq));if(!response.ok)throw Error();
+  const data=await response.json();if(serial!==traceRequest)return;
+  const n=selector.value;
+  for(const [id,v,title] of [['traceOld','baseline','v7 切换前'],['traceNew',el('v').value,variants[el('v').value]]]){
+   const d=data.variants[v];
+   if(!d){el(id).textContent=title+' · 结果待生成';continue}
+   const board=d.boxes[data.groups[n]],raw=d.raw[n],first=r[v].quick.points.find(x=>x[0]===n)?.[1],full=r[v].full.points.find(x=>x[0]===n)?.[1];
+   let reason=first?'首次 '+coord(first):!board?'首次缺区域框':!raw?'区域内无孔心候选':raw[2]<.55?'孔心置信度低于门槛':'当前帧核验后未通过';
+   const tracked=d.tracker?.points.find(x=>x[0]===n);
+   const drawn=r[v]?.shown?.points.find(x=>x[0]===n);
+   el(id).textContent=[title,'真值 '+(r.truth[n].xy?coord(r.truth[n].xy):({occluded:'遮挡',out_of_frame:'出画',uncertain:'无法确认'})[r.truth[n].state]),board?'有区域框':'无区域框',raw?'原始孔心 '+coord(raw.slice(0,2))+'，置信度 '+raw[2].toFixed(2):'无原始孔心',reason,'复检 '+coord(full),d.tracker?'跟踪 '+coord(tracked?.slice(1)):'该帧未收到跟踪输出',d.rendered==null?'页面待测':d.rendered?'页面 '+coord(drawn?.[1]):'页面跳过该预览帧'].join(' · ');
+  }
+ }catch{if(serial===traceRequest)el('traceOld').textContent=el('traceNew').textContent='该帧诊断暂不可用'}
+}
+el('diagnosis').ontoggle=()=>refreshTrace(traceRow);el('hole').onchange=()=>refreshTrace(traceRow);
+for(let k of ['pose','filter','stage','v'])el(k).onchange=subset;el('back').onclick=()=>{if(i>0){i--;show()}};el('fwd').onclick=()=>{if(i+1<rows.length){i++;show()}};for(let k of ['a','b'])el(k).onclick=()=>{labels=!labels;show()};let request=0;async function series(){let n=++request;const path=el('set').value;if(path.endsWith('/archive.json'))el('stage').value='shown';else if(path.endsWith('/regression.json'))el('stage').value='quick';try{const items=await(await fetch(path)).json();if(n!==request)return;data=items;const available=new Set(items.flatMap(r=>Object.keys(variants).filter(v=>r[v])));for(const option of el('v').options)option.disabled=available.size>0&&!available.has(option.value);if(available.size&&!available.has(el('v').value))el('v').value=['both','rules','weights'].find(v=>available.has(v));el('pose').replaceChildren(new Option('全部',''));for(const k of [...new Set(items.map(r=>r.case))])el('pose').add(new Option(typeof k==='number'?'图 '+k:k,k));subset();if(!items.length)el('meta').textContent='此数据集尚无已复核的结果'}catch{el('meta').textContent='结果读取失败，请刷新'}}el('set').onchange=series;series();
+</script></html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>孔口匿名盲判</title>
+    <link rel="stylesheet" href="/workbench.css" />
+    <style>
+      main {
+        max-width: 600px;
+        margin: 8vh auto;
+        padding: 20px;
+      }
+      #image {
+        display: block;
+        width: 240px;
+        height: 240px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        background: #222;
+        margin: 24px auto;
+      }
+      .votes {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+      }
+      #status {
+        text-align: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>孔口匿名盲判</h1>
+      <p>只根据这一张图判断。能辨认螺丝头选已安装，能看清空孔选未安装，其余选无法确定。</p>
+      <img id="image" alt="待判断的孔口" hidden />
+      <div class="votes">
+        <button data-v="installed">1 已安装</button><button data-v="unclear">2 无法确定</button
+        ><button data-v="missing">3 未安装</button>
+      </div>
+      <p id="status" role="status"></p>
+      <button id="again">刷新队列</button>
+    </main>
+    <script>
+      let token = '',
+        busy = false;
+      const buttons = [...document.querySelectorAll('[data-v]')],
+        pic = document.querySelector('#image'),
+        statusLine = document.querySelector('#status');
+      async function load() {
+        token = '';
+        pic.hidden = true;
+        buttons.forEach((b) => (b.disabled = true));
+        const res = await fetch('/api/v8/blind');
+        if (!res.ok) throw Error('无法读取队列');
+        const item = await res.json();
+        if (!item.token) {
+          statusLine.textContent = '本轮待判图片已看完';
+          return;
+        }
+        pic.src = '/v8-crop/' + item.token;
+        await pic.decode();
+        token = item.token;
+        pic.hidden = false;
+        buttons.forEach((b) => (b.disabled = false));
+        statusLine.textContent = '';
+      }
+      async function act(code) {
+        if (busy || !token) return;
+        busy = true;
+        try {
+          const r = await fetch('/api/v8/vote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, vote: code }),
+          });
+          if (!r.ok) throw Error((await r.json()).error);
+          await load();
+        } catch (e) {
+          statusLine.textContent = e.message;
+        } finally {
+          busy = false;
+        }
+      }
+      buttons.forEach((b) => (b.onclick = () => act(b.dataset.v)));
+      document.onkeydown = (e) => {
+        if (!e.repeat && ['1', '2', '3'].includes(e.key)) buttons[Number(e.key) - 1].click();
+      };
+      document.querySelector('#again').onclick = () =>
+        load().catch((e) => (statusLine.textContent = e.message));
+      load().catch((e) => (statusLine.textContent = e.message));
+    </script>
+  </body>
+</html>

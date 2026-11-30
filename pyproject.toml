@@ -1,0 +1,9 @@
+[project]
+name = "soarm-screw-inspection"
+version = "0.1.0"
+description = "PoE camera preview for SOARM screw inspection"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "numpy==1.26.4",
+    "opencv-python==4.11.0.86",
+]

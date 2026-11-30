@@ -1,0 +1,134 @@
+{
+  "image": "sha256:19d0ad6e354d1d21c8a6e34c7ef37e5a0f1e21e6ddcac7449639ea4fdc211069",
+  "assets": [
+    {
+      "path": "station/runtime/v6/support/full-80/candidate.pt",
+      "bytes": 5625864,
+      "sha256": "f686a122c3fb0801126b8ecc93184e00ba1d247e9951cffead02480ec8d30856"
+    },
+    {
+      "path": "station/runtime/v7/lowlatency/engine/pose-fp32.engine",
+      "bytes": 15629705,
+      "sha256": "fcdaa6713c4932feab1686108b4438d1657f3eecd150810f6f70f8bfeb9d01ff"
+    },
+    {
+      "path": "station/runtime/v7/lowlatency/engine/pose.engine",
+      "bytes": 9248177,
+      "sha256": "2ca81fef02b2cdb5500b3eefe847f506796ee12ad7515098b3b9e7b0975215da"
+    },
+    {
+      "path": "station/runtime/v7/lowlatency/engine/pose.onnx",
+      "bytes": 10736065,
+      "sha256": "b44d55b15435c83d924d6b04e77d4f89502a6dae0ac8c770d8df0dbc56c69778"
+    },
+    {
+      "path": "station/runtime/v7/review/v7-pose.pt",
+      "bytes": 16548654,
+      "sha256": "37dbe6bad61d365ede9806ae52a6b7a2b84bfa3810adaee2ac75371c8703aa7b"
+    },
+    {
+      "path": "station/runtime/v8/best.pt",
+      "bytes": 5609032,
+      "sha256": "7a9e3c7153b7af93f69eddac34a59fd410617fe226688c7732bdef99d57cec73"
+    },
+    {
+      "path": "station/runtime/v8/binary-candidate/model.json",
+      "bytes": 2326,
+      "sha256": "ce85987261a15cfa78108f2693a857ddf716066935db2b21bfc7cf70fb2a7124"
+    },
+    {
+      "path": "station/runtime/v8/binary-candidate/model.onnx",
+      "bytes": 6516174,
+      "sha256": "6d42329233a98a2df8b04f9ead3ca3fd6e583cbbf19d6d952300e06fc3a01318"
+    },
+    {
+      "path": "station/runtime/v8/diagnostics/continuous/empty-station.png",
+      "bytes": 61481,
+      "sha256": "291be19d8a4e9b45f77d6dd540619e89e9ac6fb59804585ce3092e5e65f1d014"
+    },
+    {
+      "path": "station/runtime/v8/jaw_references/left-upright.png",
+      "bytes": 27889,
+      "sha256": "3b62d58423fd31c91f046e6c164952177a08791732405c2bd8ae87d1ddadcd6b"
+    },
+    {
+      "path": "station/runtime/v8/jaw_references/right-front.png",
+      "bytes": 52282,
+      "sha256": "c57c3a32aaf4cd2a684a7ebb926ddf7adcc8b2b9f337d0b33350c546c4be40d1"
+    },
+    {
+      "path": "station/runtime/v8/jaw_references/right-steep.png",
+      "bytes": 33795,
+      "sha256": "8f027bec4c87de9fc64ca52046eee8b8869aba5404365708caf898f2ec71c61a"
+    },
+    {
+      "path": "station/runtime/v8/jaw_references/right-tilted.png",
+      "bytes": 23569,
+      "sha256": "7a4f4b87dd8693d1563e7fb0088018a0aaa6b6c6ebbf7bf3e099ebb05b038a67"
+    },
+    {
+      "path": "station/runtime/v8/pose-fp32.engine",
+      "bytes": 15751529,
+      "sha256": "0e68ebfabbaea988086962a589aa2afc7e4f762f465cfab8cafb1b7ce2ded4e8"
+    },
+    {
+      "path": "station/runtime/v8/screw_view_refs.npz",
+      "bytes": 54789,
+      "sha256": "ede5bf5055f5ebc4f7b5661e91e87dd6e485ba654d8928b0adbb404f6a33079a"
+    }
+  ],
+  "external_mounts": [
+    {
+      "path": "data-collection/pilots/hole-v1",
+      "container": "/pilot"
+    },
+    {
+      "path": "data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/left_plates.py",
+      "container": "/pilot/left_plates.py"
+    },
+    {
+      "path": "data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/live_predict.py",
+      "container": "/pilot/live_predict.py"
+    },
+    {
+      "path": "data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/locator.py",
+      "container": "/pilot/locator.py"
+    },
+    {
+      "path": "data-collection/pilots/hole-v1/releases/v6-l25-r2/runtime/track.py",
+      "container": "/pilot/track.py"
+    },
+    {
+      "path": "station/runtime/v8",
+      "container": "/trial"
+    },
+    {
+      "path": "station/runtime/v6/support",
+      "container": "/v5"
+    },
+    {
+      "path": "station/runtime/v6",
+      "container": "/v6"
+    },
+    {
+      "path": "station/runtime/v7",
+      "container": "/work"
+    },
+    {
+      "path": "station/runtime/v7/lowlatency",
+      "container": "/work/lowlatency"
+    },
+    {
+      "path": "station/runtime/v7/lowlatency/scoped_predict.py",
+      "container": "/work/runtime/v7_predict.py"
+    },
+    {
+      "path": "station/runtime/v7/lowlatency/schema.json",
+      "container": "/work/schema.json"
+    },
+    {
+      "path": "data-collection/photo-sessions/20261123-144541-f5bc8514",
+      "container": "/work/source-photos"
+    }
+  ]
+}

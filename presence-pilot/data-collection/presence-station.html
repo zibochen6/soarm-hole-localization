@@ -1,0 +1,175 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOARM 装配试检</title><style>
+:root{font:15px/1.5 "Inter",-apple-system,"PingFang SC",sans-serif;color:#203a32;background:#f2f5f1}*{box-sizing:border-box}
+body{margin:0 auto;max-width:1150px;padding:22px}header,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:15px}
+h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:18px}small,.muted{color:#596c65}.main{display:grid;grid-template-columns:minmax(270px,.9fr) minmax(360px,1.1fr);gap:16px}
+section,details{border:1px solid #c7d2ca;border-radius:10px;background:white;padding:16px}aside{display:grid;gap:12px;align-content:start}
+.camera{background:#1a2523;display:grid;place-items:center;min-height:340px}canvas{max-width:100%;max-height:76vh;display:block}
+button,a,input,select{font:inherit}button,a.button,select,input{border:1px solid #aabbb0;border-radius:6px;padding:7px 11px;background:white;color:inherit;text-decoration:none}
+button,a.button,summary{cursor:pointer}.primary{background:#19533f;color:#fff}button:disabled{opacity:.45;cursor:default}
+.row{margin:8px 0}#holes button{border-left:5px solid #d79931}#holes .installed{border-left-color:#21875f}#holes .missing{border-left-color:#c74b42}#holes [aria-pressed=true]{outline:2px solid #2c6553}
+.guide{display:flex;gap:12px;align-items:center;margin:9px 0}.guide img{width:105px;height:105px;object-fit:contain;background:#e9ede8;border-radius:6px}
+label{display:block;margin:8px 0}input{max-width:100%}#message{color:#795416;min-height:1.5em}dialog{border:1px solid #b3c0b7;border-radius:9px;max-width:min(450px,92vw)}
+dialog::backdrop{background:#21342c77}[hidden]{display:none!important}@media(max-width:760px){body{padding:10px}.main{grid-template-columns:1fr}.camera{min-height:180px}canvas{max-height:40vh}}
+#photo-dialog{max-width:min(900px,95vw);width:750px}#photo-scroll{background:#202b26;max-height:63vh;overflow:auto;text-align:center}
+#photo-canvas{display:inline-block;max-width:100%;max-height:61vh;cursor:crosshair;vertical-align:top}
+#photo-canvas.zoom{max-width:none;max-height:none}
+</style></head><body><header><div><h1>螺丝装配试检</h1><p id="scope" class="muted"></p></div><div class="row"><button id="start" class="primary">开始试检</button><a id="report" class="button" hidden download>下载工件记录</a></div></header>
+<main class="main"><section class="camera"><canvas id="camera" width="450" height="800" aria-label="同帧孔位与相机画面"></canvas></section>
+<aside><section><h2 id="progress">等待工件</h2><div id="holes" class="row"></div><small id="coverage"></small></section>
+<section><h2 id="target">复扫指引</h2><div class="guide"><img id="guide" alt="孔位参考"><div><div id="instruction"></div><small id="reason"></small></div></div>
+<div class="row"><button id="rescan">开始补拍 / 复检</button><button id="physical">人工核实实物</button><button id="next">下一待检孔组</button></div>
+<img id="last-evidence" alt="判定所用孔口原图" width="96" height="96" hidden><p role="status" id="message"></p></section>
+<details><summary>采集训练与验收样本</summary>
+<p class="muted">准备分类照片时可手点孔心。验证自动定位时采五帧。每次拆装换批次，同一工件放在同一集合。</p>
+<label>工件编号 <input id="specimen" placeholder="arm-01"></label><label>采集批次 <input id="batch" placeholder="batch-01"></label>
+<label>独立摆位 <input id="placement" placeholder="pose-01"></label>
+<label>数据用途 <select id="split"><option value="train">训练</option><option value="validation">校准阈值</option><option value="test">独立测试</option></select></label>
+<label>实物状态 <select id="truth"><option value="">请选择</option><option value="installed">已装</option><option value="missing">空孔</option></select></label>
+<label><input id="blocked" type="checkbox"> 此次刻意遮挡、反光或无法判读</label>
+<div class="row"><button id="freeze" class="primary">冻结原图，手点孔心</button><button id="sample">按自动定位采五帧</button></div><p id="sample-result" role="status"></p></details></aside></main>
+<dialog id="photo-dialog"><h2 id="photo-title">点选孔心</h2><p>点击目标孔的中心，黄圈标出当前选点。</p>
+<div id="photo-scroll"><canvas id="photo-canvas" aria-label="选择标注孔心"></canvas></div>
+<div class="row"><button id="zoom">切换原尺寸</button><button id="save-photo" class="primary" disabled>保存原图和孔心</button><button id="close-photo">关闭</button></div><small id="photo-note"></small></dialog>
+<dialog id="confirm"><h2 id="confirm-title"></h2><label>复核人 <input id="operator" maxlength="64" autocomplete="off"></label>
+<p>直接查看实物后记录检查结果。</p><div class="row"><button data-result="installed">实物已装</button><button data-result="missing">实物缺装</button><button id="cancel">关闭</button></div><small id="confirm-msg"></small></dialog>
+<dialog id="new-piece"><h2>结束当前工件并换件</h2><p>当前逐孔记录会保留，新工件从零开始。</p><div class="row"><button id="replace">确认换件</button><button id="keep">继续当前工件</button></div></dialog>
+<script>
+const el=id=>document.getElementById(id);
+const captions={installed:'已装',missing:'缺装',conflict:'证据冲突',pending:'待检'};
+const colors={installed:'#34d899',missing:'#ff7365',conflict:'#ffd361',pending:'#ffd361'};
+let state,selected,frame,serial=-1,refVersion=0,physicalContext,photo;
+async function api(path,body){
+  const response=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'请求失败');return data;
+}
+function current(){return state?.holes.find(r=>r.id===selected);}
+function decision(row=current()){return state?.work?.holes[row?.physical]||{};}
+function enabled(){return Boolean(state?.work&&state.work.profile===state.version);}
+function render(){
+  const row=current(),w=state.work,d=decision(),ready=enabled();
+  el('scope').textContent=state.name+' · '+state.holes.map(x=>x.id).join(' / ');
+  el('coverage').textContent='已通过模型验收的孔位 '+state.automatic.length+' 个';
+  el('progress').textContent=w?'工件 '+w.id+' · '+w.installed+' / '+w.total+(w.status==='passed'?' · 试检完成':' 已确认'):'尚未开始试检';
+  el('start').textContent=w?'换一台工件':'开始试检';
+  el('report').hidden=!w;if(w)el('report').href='/api/report?piece='+w.id;
+  const nodes=el('holes');if(!nodes.children.length){
+    for(const r of state.holes){const b=document.createElement('button');b.dataset.hole=r.id;b.onclick=()=>choose(r.id);nodes.append(b);}
+  }
+  for(const b of nodes.children){
+    const r=state.holes.find(x=>x.id===b.dataset.hole),result=decision(r);
+    b.className=result.status||'pending';b.setAttribute('aria-pressed',String(r.id===selected));
+    b.textContent=r.id+' · '+(captions[result.status]||'待检')+(result.source==='operator'?'（人工）':'');
+  }
+  el('target').textContent=row.id+' · '+row.part;
+  if(el('guide').dataset.hole!==row.id){el('guide').src='/guide?hole='+row.id;el('guide').dataset.hole=row.id;}
+  const why=frame?.holes?.[selected]?.reason||'等待同一帧的孔位证据';
+  let hint=row.guide;
+  if(why.includes('过曝'))hint='轻转'+row.part+'避开反光，让整个孔口保持入画。';
+  else if(why.includes('阴影'))hint='把'+row.part+'的孔口朝向光源，稍微改变角度。';
+  else if(why.includes('模糊'))hint='把'+row.part+'停稳，等孔口边缘清晰后保持片刻。';
+  else if(why.includes('像素不足'))hint='把'+row.part+'移到画面中间并靠近，保留相邻孔。';
+  el('instruction').textContent=d.status==='missing'?'已记录此孔缺装。补装后发起单孔复检。':hint;
+  el('reason').textContent=why;
+  const evidence=el('last-evidence');evidence.hidden=!(d.source==='model'&&d.event&&w);
+  if(!evidence.hidden&&evidence.dataset.event!==String(d.event)){
+    evidence.src='/api/evidence?piece='+w.id+'&event='+d.event;evidence.dataset.event=d.event;
+  }
+  el('rescan').disabled=!ready;el('physical').disabled=!ready||w.status==='passed';el('next').disabled=!ready;
+}
+function choose(id){selected=id;render();}
+function nextGroup(){
+  const rows=state.holes.filter(r=>decision(r).status!=='installed');
+  if(!rows.length)return el('message').textContent='所选清单已全部确认';
+  const others=rows.filter(r=>r.id!==selected),list=others.length?others:rows;
+  list.sort((a,b)=>Number(decision(b).status==='missing')-Number(decision(a).status==='missing')||
+    rows.filter(r=>r.part===b.part).length-rows.filter(r=>r.part===a.part).length);
+  choose(list[0].id);
+}
+async function refresh(){
+  const version=++refVersion,data=await api('/api/state');if(version!==refVersion)return;
+  state=data;selected=selected||state.holes[0].id;render();
+}
+function context(){return {piece:state.work?.id??null,hole:selected,event:decision().event??null};}
+async function act(action,extra={},ctx=context()){
+  await api('/api/action',{...ctx,...extra,action});await refresh();
+}
+function show(e){el('message').textContent=e.message;}
+let startContext;
+el('start').onclick=()=>{if(!state)return;startContext=context();if(state.work)el('new-piece').showModal();else act('start',{},startContext).catch(show);};
+el('replace').onclick=()=>{el('new-piece').close();act('start',{},startContext).catch(show);};
+el('keep').onclick=()=>el('new-piece').close();
+el('rescan').onclick=()=>act('rescan').then(()=>el('message').textContent='已记录本次补拍，请按参考图展示孔组').catch(show);
+el('next').onclick=nextGroup;
+el('physical').onclick=()=>{physicalContext=context();el('confirm-msg').textContent='';el('confirm-title').textContent='人工实物复核 · '+selected;el('confirm').showModal();};
+el('cancel').onclick=()=>el('confirm').close();
+for(const b of document.querySelectorAll('[data-result]'))b.onclick=async()=>{
+  try{await act('physical',{operator:el('operator').value,state:b.dataset.result},physicalContext);el('confirm').close();el('message').textContent='已保存人工复核记录';}
+  catch(e){el('confirm-msg').textContent=e.message;}
+};
+el('sample').onclick=async()=>{
+  const button=el('sample'),note=el('sample-result');if(!el('truth').value){note.textContent='请先核对实物状态';return;}
+  button.disabled=true;note.textContent='正在采集五张新帧';
+  try{const truth=el('truth').value;const result=await api('/api/capture',{face:selected[0],hole:[selected+':'+(el('blocked').checked?'blocked':truth)],
+    actual:truth,specimen:el('specimen').value,batch:el('batch').value,placement:el('placement').value,split:el('split').value});
+    const counts=Object.values(result.holes)[0]||{}, reasons=Object.keys(counts).filter(k=>k!=='usable');
+    note.textContent='已保存 '+result.frames+' 帧，其中定位和画质合格 '+(counts.usable||0)+' 帧'+(reasons.length?' · '+reasons.join('、'):'');
+  }catch(e){note.textContent=e.message;}finally{button.disabled=false;}
+};
+function drawPhoto(){
+  const c=el('photo-canvas'),g=c.getContext('2d');g.drawImage(photo.image,0,0);
+  if(photo.xy){g.lineWidth=4;g.strokeStyle='#ffe352';g.beginPath();g.arc(...photo.xy,17,0,2*Math.PI);g.stroke();}
+}
+el('freeze').onclick=async()=>{
+  const settings={hole:selected,specimen:el('specimen').value.trim(),batch:el('batch').value.trim(),
+    actual:el('truth').value,blocked:el('blocked').checked,split:el('split').value,placement:el('placement').value.trim()};
+  if(!settings.specimen||!settings.batch||!settings.actual){el('sample-result').textContent='先填写工件、批次和已核实的实物状态';return;}
+  el('freeze').disabled=true;
+  try{
+    const frozen=await api('/api/freeze-photo',{}),image=new Image();
+    image.src='/photo?token='+frozen.token;await image.decode();
+    photo={...settings,...frozen,image,xy:null};const c=el('photo-canvas');c.width=frozen.width;c.height=frozen.height;
+    c.className='';el('save-photo').disabled=true;el('photo-note').textContent='';
+    el('photo-title').textContent=settings.hole+' · '+settings.batch+' · 点选孔心';drawPhoto();el('photo-dialog').showModal();
+  }catch(e){el('sample-result').textContent=e.message;}finally{el('freeze').disabled=false;}
+};
+el('photo-canvas').onclick=e=>{
+  const c=el('photo-canvas'),rect=c.getBoundingClientRect();
+  photo.xy=[(e.clientX-rect.left)*c.width/rect.width,(e.clientY-rect.top)*c.height/rect.height];
+  drawPhoto();el('save-photo').disabled=false;
+};
+el('zoom').onclick=()=>el('photo-canvas').classList.toggle('zoom');
+el('close-photo').onclick=()=>el('photo-dialog').close();
+el('save-photo').onclick=async()=>{
+  el('save-photo').disabled=true;
+  try{
+    const {token,hole,actual,batch,specimen,blocked,split,placement,xy}=photo;
+    const result=await api('/api/save-photo',{token,hole,actual,batch,specimen,blocked,split,placement,xy});
+    el('sample-result').textContent='已保存 '+result.batch+' 第 '+result.number+' 张 · '+result.hole;
+    el('photo-dialog').close();
+  }catch(e){el('photo-note').textContent=e.message;}finally{el('save-photo').disabled=false;}
+};
+async function video(){
+  const c=el('camera'),g=c.getContext('2d');
+  while(true){
+    try{
+      const response=await fetch('/frame?after='+serial);if(!response.ok)throw Error((await response.json()).error);
+      const info=JSON.parse(response.headers.get('X-Presence')),img=await createImageBitmap(await response.blob());
+      g.drawImage(img,0,0,c.width,c.height);img.close();serial=info.serial;frame=info;
+      if(state) for(const r of state.holes){
+        const xy=info.holes[r.id]?.center;if(!xy)continue;
+        const current=info.holes[r.id],record=decision(r);
+        const status=current.readable&&(record.source==='operator'||record.status===current.state)?record.status:'pending';
+        const x=xy[0]*c.width/info.width,y=xy[1]*c.height/info.height,color=colors[status]||colors.pending;
+        g.strokeStyle=color;g.lineWidth=2;g.beginPath();g.arc(x,y,10,0,2*Math.PI);g.stroke();g.font='bold 15px sans-serif';
+        g.fillStyle='#182923';g.fillRect(x+12,y-14,37,19);g.fillStyle=color;g.fillText(r.id,x+14,y);
+      }
+      if(state)render();
+    }catch(e){
+      frame=null;g.fillStyle='#1a2523';g.fillRect(0,0,c.width,c.height);g.fillStyle='white';g.font='16px sans-serif';
+      g.fillText('等待新相机画面',22,45);if(state)render();await new Promise(resolve=>setTimeout(resolve,450));
+    }
+  }
+}
+refresh().then(video).catch(show);setInterval(()=>refresh().catch(show),1500);
+</script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOARM · 骨架试用</title>
+<style>
+*{box-sizing:border-box}body{background:#10191b;color:#edf5f3;font:16px/1.5 system-ui;margin:0}main{margin:auto;width:fit-content;max-width:100%;padding:15px}header,.status{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:22px}section{display:grid;grid-template-columns:auto minmax(230px,320px);align-items:start;gap:14px}.viewer,aside{border:1px solid #365053;border-radius:10px;overflow:hidden}.viewer{width:clamp(220px,44vh,550px);aspect-ratio:9/16;background:#162427}.viewer img{width:100%;height:100%;object-fit:contain;display:block}.viewer img[hidden]{display:none}aside{padding:16px;color:#b4c7c4}.status{color:white;font-size:18px}button,a{color:#88e1c4}button{background:#19282b;border:1px solid #44635f;padding:7px 13px;border-radius:6px;font:inherit;cursor:pointer}a{margin-right:12px}p{margin:.7em 0}small{color:#a5bdbb}ol{padding-left:1.6em}@media(max-width:600px){section{grid-template-columns:1fr}.viewer{margin:auto;width:min(75vw,36vh)}}
+</style><main><header><h1>机械臂骨架 · 判面试用</h1><nav><a id="holes" href="http://127.0.0.1:18781/">实时孔位</a><button id="toggle">暂停</button></nav></header>
+<section><div class="viewer"><img id="view" hidden alt="现场关键点预测"></div><aside>
+<div class="status"><b id="face">正在连接</b><span id="count"></span></div>
+<p>缓慢移动或翻转机械臂，观察点是否跟着同一个关节。遮住腕部再移开，可观察判面是否恢复。</p>
+<ol start="0"><li>固定爪尖</li><li>夹爪圆端轴心</li><li>腕部圆端轴心</li><li>长连杆另一端轴心</li><li>腕部电机壳角</li><li>连杆线扣</li><li>腕部出线口</li><li>底座开口角</li></ol>
+<p>弯肘留出照片<br><small>左图为标注，右图为模型预测</small><br><a href="/example/L-bent.jpg" target="_blank">看左面</a><a href="/example/R-bent.jpg" target="_blank">看右面</a></p>
+</aside></section></main>
+<script>
+const holesURL=new URL(location.href);holesURL.port="18781";holesURL.pathname="/";document.querySelector("#holes").href=holesURL.href;
+const view=document.querySelector("#view"),face=document.querySelector("#face"),count=document.querySelector("#count"),button=document.querySelector("#toggle");
+let running=true,previous;
+button.onclick=()=>{running=!running;button.textContent=running?"暂停":"继续";if(!running)face.textContent="已暂停";};
+async function frame(){
+ let delay=40;
+ if(running&&!document.hidden){
+  try{
+   const r=await fetch("/frame",{cache:"no-store",signal:AbortSignal.timeout(6000)});
+   if(!r.ok)throw Error();
+   const next=URL.createObjectURL(await r.blob());
+   if(!running){URL.revokeObjectURL(next);}else{
+    view.src=next;await view.decode();view.hidden=false;if(previous)URL.revokeObjectURL(previous);previous=next;
+    face.textContent=!running?"已暂停":r.headers.get("X-Box")==="0"?"未锁定单台机械臂":({L:"左面",R:"右面",U:"面别待定"})[r.headers.get("X-Face")];
+    count.textContent=r.headers.get("X-Points")+" / 8 点";
+   }
+  }catch{view.hidden=true;face.textContent="等待新画面";count.textContent="";delay=650;}
+ }else delay=300;
+ setTimeout(frame,delay);
+}
+frame();
+</script></html>

@@ -1,0 +1,1714 @@
+{
+  "groups": {
+    "baseline": {
+      "first_visible_by_side": {
+        "L": {
+          "n": 3,
+          "p50": 5.983,
+          "p90": 6.16,
+          "p95": 6.182
+        },
+        "R": {
+          "n": 3,
+          "p50": 4.592,
+          "p90": 4.699,
+          "p95": 4.713
+        }
+      },
+      "first_green_by_side": {
+        "L": {
+          "n": 3,
+          "p50": 5.983,
+          "p90": 6.16,
+          "p95": 6.182
+        },
+        "R": {
+          "n": 3,
+          "p50": 4.592,
+          "p90": 4.699,
+          "p95": 4.713
+        }
+      },
+      "commit_to_visible_ms": {
+        "n": 114,
+        "p50": 169.16,
+        "p90": 458.77,
+        "p95": 628.42
+      },
+      "unpainted": 2
+    },
+    "candidate": {
+      "first_visible_by_side": {
+        "L": {
+          "n": 3,
+          "p50": 2.607,
+          "p90": 2.613,
+          "p95": 2.614
+        },
+        "R": {
+          "n": 3,
+          "p50": 1.94,
+          "p90": 2.392,
+          "p95": 2.449
+        }
+      },
+      "first_green_by_side": {
+        "L": {
+          "n": 3,
+          "p50": 2.607,
+          "p90": 2.613,
+          "p95": 2.614
+        },
+        "R": {
+          "n": 3,
+          "p50": 1.94,
+          "p90": 2.392,
+          "p95": 2.449
+        }
+      },
+      "commit_to_visible_ms": {
+        "n": 122,
+        "p50": 121.72,
+        "p90": 156.49,
+        "p95": 156.49
+      },
+      "unpainted": 1
+    }
+  },
+  "paired_differences": [
+    {
+      "source": "ab-field",
+      "round": 1,
+      "hole": "L02",
+      "baseline": null,
+      "candidate": "missing"
+    },
+    {
+      "source": "ab-field",
+      "round": 2,
+      "hole": "L02",
+      "baseline": null,
+      "candidate": "missing"
+    },
+    {
+      "source": "ab-field",
+      "round": 2,
+      "hole": "R08",
+      "baseline": null,
+      "candidate": "installed"
+    },
+    {
+      "source": "ab-field",
+      "round": 2,
+      "hole": "R12",
+      "baseline": null,
+      "candidate": "missing"
+    },
+    {
+      "source": "ab-delivery",
+      "round": 1,
+      "hole": "L02",
+      "baseline": null,
+      "candidate": "missing"
+    },
+    {
+      "source": "ab-delivery",
+      "round": 1,
+      "hole": "R01",
+      "baseline": null,
+      "candidate": "missing"
+    },
+    {
+      "source": "ab-delivery",
+      "round": 1,
+      "hole": "R02",
+      "baseline": null,
+      "candidate": "missing"
+    }
+  ],
+  "opposing_stable": [],
+  "runs": [
+    {
+      "variant": "baseline",
+      "side": "L",
+      "round": 1,
+      "clip": "20261125-110225-4273a0da",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.4000000953674316,
+      "first_commit_s": 5.395,
+      "first_visible_s": 5.476,
+      "first_green_s": 5.476,
+      "remaining_three_commit_s": 5.395,
+      "remaining_three_visible_s": 5.443,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 24,
+      "stable_evidence": 24,
+      "stable_not_painted": [],
+      "paint_ms": [
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        80.86,
+        247.56,
+        247.56
+      ],
+      "states": {
+        "L03": "installed",
+        "L04": "installed",
+        "L05": "installed",
+        "L06": "installed",
+        "L07": "installed",
+        "L08": "installed",
+        "L09": "installed",
+        "L10": "installed",
+        "L11": "installed",
+        "L12": "installed",
+        "L13": "installed",
+        "L14": "installed",
+        "L15": "installed",
+        "L16": "installed",
+        "L17": "installed",
+        "L18": "installed",
+        "L19": "installed",
+        "L20": "installed",
+        "L21": "installed",
+        "L22": "installed",
+        "L23": "installed",
+        "L24": "installed",
+        "L25": "installed",
+        "L26": "installed"
+      },
+      "history": {
+        "L03": [
+          "installed"
+        ],
+        "L04": [
+          "installed"
+        ],
+        "L05": [
+          "installed"
+        ],
+        "L06": [
+          "installed"
+        ],
+        "L07": [
+          "installed"
+        ],
+        "L08": [
+          "installed"
+        ],
+        "L09": [
+          "installed"
+        ],
+        "L10": [
+          "installed"
+        ],
+        "L11": [
+          "installed"
+        ],
+        "L12": [
+          "installed"
+        ],
+        "L13": [
+          "installed"
+        ],
+        "L14": [
+          "installed"
+        ],
+        "L15": [
+          "installed"
+        ],
+        "L16": [
+          "installed"
+        ],
+        "L17": [
+          "installed"
+        ],
+        "L18": [
+          "installed"
+        ],
+        "L19": [
+          "installed"
+        ],
+        "L20": [
+          "installed"
+        ],
+        "L21": [
+          "installed"
+        ],
+        "L22": [
+          "installed"
+        ],
+        "L23": [
+          "installed"
+        ],
+        "L24": [
+          "installed"
+        ],
+        "L25": [
+          "installed"
+        ],
+        "L26": [
+          "installed"
+        ]
+      },
+      "classified_holes": null,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "baseline",
+      "side": "R",
+      "round": 1,
+      "clip": "20261125-110205-cf691514",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.700000047683716,
+      "first_commit_s": 4.422,
+      "first_visible_s": 4.592,
+      "first_green_s": 4.592,
+      "remaining_three_commit_s": null,
+      "remaining_three_visible_s": null,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 16,
+      "stable_evidence": 16,
+      "stable_not_painted": [],
+      "paint_ms": [
+        169.51,
+        169.51,
+        169.51,
+        169.51,
+        169.51,
+        169.51,
+        169.51,
+        169.51,
+        169.51,
+        413.31,
+        413.31,
+        75.5,
+        238.36,
+        238.36,
+        238.36,
+        238.36
+      ],
+      "states": {
+        "R03": "installed",
+        "R04": "installed",
+        "R06": "installed",
+        "R11": "missing",
+        "R13": "installed",
+        "R15": "installed",
+        "R16": "installed",
+        "R23": "installed",
+        "R27": "installed",
+        "R09": "installed",
+        "R24": "installed",
+        "R02": "missing",
+        "R05": "installed",
+        "R07": "installed",
+        "R08": "installed",
+        "R17": "missing"
+      },
+      "history": {
+        "R03": [
+          "installed"
+        ],
+        "R04": [
+          "installed"
+        ],
+        "R06": [
+          "installed"
+        ],
+        "R11": [
+          "missing"
+        ],
+        "R13": [
+          "installed"
+        ],
+        "R15": [
+          "installed"
+        ],
+        "R16": [
+          "installed"
+        ],
+        "R23": [
+          "installed"
+        ],
+        "R27": [
+          "installed"
+        ],
+        "R09": [
+          "installed"
+        ],
+        "R24": [
+          "installed"
+        ],
+        "R02": [
+          "missing"
+        ],
+        "R05": [
+          "installed"
+        ],
+        "R07": [
+          "installed"
+        ],
+        "R08": [
+          "installed"
+        ],
+        "R17": [
+          "missing"
+        ]
+      },
+      "classified_holes": null,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "candidate",
+      "side": "L",
+      "round": 1,
+      "clip": "20261125-110225-4273a0da",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 3,
+      "first_commit_s": 2.493,
+      "first_visible_s": 2.615,
+      "first_green_s": 2.615,
+      "remaining_three_commit_s": 2.93,
+      "remaining_three_visible_s": 2.965,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 25,
+      "stable_evidence": 25,
+      "stable_not_painted": [],
+      "paint_ms": [
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        121.72,
+        35.08,
+        35.08,
+        35.08,
+        35.08,
+        35.08,
+        482.1,
+        70.87
+      ],
+      "states": {
+        "L06": "installed",
+        "L07": "installed",
+        "L08": "installed",
+        "L09": "installed",
+        "L11": "installed",
+        "L12": "installed",
+        "L13": "installed",
+        "L14": "installed",
+        "L16": "installed",
+        "L17": "installed",
+        "L18": "installed",
+        "L19": "installed",
+        "L20": "installed",
+        "L21": "installed",
+        "L22": "installed",
+        "L23": "installed",
+        "L25": "installed",
+        "L26": "installed",
+        "L03": "installed",
+        "L04": "installed",
+        "L05": "installed",
+        "L10": "installed",
+        "L15": "installed",
+        "L24": "installed",
+        "L02": "missing"
+      },
+      "history": {
+        "L06": [
+          "installed"
+        ],
+        "L07": [
+          "installed"
+        ],
+        "L08": [
+          "installed"
+        ],
+        "L09": [
+          "installed"
+        ],
+        "L11": [
+          "installed"
+        ],
+        "L12": [
+          "installed"
+        ],
+        "L13": [
+          "installed"
+        ],
+        "L14": [
+          "installed"
+        ],
+        "L16": [
+          "installed"
+        ],
+        "L17": [
+          "installed"
+        ],
+        "L18": [
+          "installed"
+        ],
+        "L19": [
+          "installed"
+        ],
+        "L20": [
+          "installed"
+        ],
+        "L21": [
+          "installed"
+        ],
+        "L22": [
+          "installed"
+        ],
+        "L23": [
+          "installed"
+        ],
+        "L25": [
+          "installed"
+        ],
+        "L26": [
+          "installed"
+        ],
+        "L03": [
+          "installed"
+        ],
+        "L04": [
+          "installed"
+        ],
+        "L05": [
+          "installed"
+        ],
+        "L10": [
+          "installed"
+        ],
+        "L15": [
+          "installed"
+        ],
+        "L24": [
+          "installed"
+        ],
+        "L02": [
+          "missing"
+        ]
+      },
+      "classified_holes": 124,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "candidate",
+      "side": "R",
+      "round": 1,
+      "clip": "20261125-110205-cf691514",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.6999999284744263,
+      "first_commit_s": 1.841,
+      "first_visible_s": 1.94,
+      "first_green_s": 1.94,
+      "remaining_three_commit_s": null,
+      "remaining_three_visible_s": null,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 16,
+      "stable_evidence": 16,
+      "stable_not_painted": [],
+      "paint_ms": [
+        98.81,
+        98.81,
+        98.81,
+        98.81,
+        98.81,
+        98.81,
+        98.81,
+        98.81,
+        21.24,
+        104.83,
+        104.83,
+        104.83,
+        13.6,
+        13.6,
+        93.95,
+        108.45
+      ],
+      "states": {
+        "R04": "installed",
+        "R07": "installed",
+        "R11": "missing",
+        "R13": "installed",
+        "R15": "installed",
+        "R16": "installed",
+        "R23": "installed",
+        "R24": "installed",
+        "R27": "installed",
+        "R03": "installed",
+        "R06": "installed",
+        "R09": "installed",
+        "R08": "installed",
+        "R17": "missing",
+        "R02": "missing",
+        "R05": "installed"
+      },
+      "history": {
+        "R04": [
+          "installed"
+        ],
+        "R07": [
+          "installed"
+        ],
+        "R11": [
+          "missing"
+        ],
+        "R13": [
+          "installed"
+        ],
+        "R15": [
+          "installed"
+        ],
+        "R16": [
+          "installed"
+        ],
+        "R23": [
+          "installed"
+        ],
+        "R24": [
+          "installed"
+        ],
+        "R27": [
+          "installed"
+        ],
+        "R03": [
+          "installed"
+        ],
+        "R06": [
+          "installed"
+        ],
+        "R09": [
+          "installed"
+        ],
+        "R08": [
+          "installed"
+        ],
+        "R17": [
+          "missing"
+        ],
+        "R02": [
+          "missing"
+        ],
+        "R05": [
+          "installed"
+        ]
+      },
+      "classified_holes": 235,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "baseline",
+      "side": "L",
+      "round": 2,
+      "clip": "20261125-110225-4273a0da",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.799999952316284,
+      "first_commit_s": 5.872,
+      "first_visible_s": 5.983,
+      "first_green_s": 5.983,
+      "remaining_three_commit_s": 5.872,
+      "remaining_three_visible_s": 5.983,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 24,
+      "stable_evidence": 24,
+      "stable_not_painted": [],
+      "paint_ms": [
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        111.32,
+        226.92,
+        310.62,
+        310.62,
+        628.42,
+        628.42,
+        628.42,
+        628.42,
+        2193.82,
+        2193.82
+      ],
+      "states": {
+        "L03": "installed",
+        "L04": "installed",
+        "L05": "installed",
+        "L06": "installed",
+        "L07": "installed",
+        "L08": "installed",
+        "L09": "installed",
+        "L10": "installed",
+        "L11": "installed",
+        "L12": "installed",
+        "L13": "installed",
+        "L14": "installed",
+        "L15": "installed",
+        "L16": "installed",
+        "L17": "installed",
+        "L18": "installed",
+        "L19": "installed",
+        "L20": "installed",
+        "L21": "installed",
+        "L22": "installed",
+        "L23": "installed",
+        "L24": "installed",
+        "L25": "installed",
+        "L26": "installed"
+      },
+      "history": {
+        "L03": [
+          "installed"
+        ],
+        "L04": [
+          "installed"
+        ],
+        "L05": [
+          "installed"
+        ],
+        "L06": [
+          "installed"
+        ],
+        "L07": [
+          "installed"
+        ],
+        "L08": [
+          "installed"
+        ],
+        "L09": [
+          "installed"
+        ],
+        "L10": [
+          "installed"
+        ],
+        "L11": [
+          "installed"
+        ],
+        "L12": [
+          "installed"
+        ],
+        "L13": [
+          "installed"
+        ],
+        "L14": [
+          "installed"
+        ],
+        "L15": [
+          "installed"
+        ],
+        "L16": [
+          "installed"
+        ],
+        "L17": [
+          "installed"
+        ],
+        "L18": [
+          "installed"
+        ],
+        "L19": [
+          "installed"
+        ],
+        "L20": [
+          "installed"
+        ],
+        "L21": [
+          "installed"
+        ],
+        "L22": [
+          "installed"
+        ],
+        "L23": [
+          "installed"
+        ],
+        "L24": [
+          "installed"
+        ],
+        "L25": [
+          "installed"
+        ],
+        "L26": [
+          "installed"
+        ]
+      },
+      "classified_holes": null,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "baseline",
+      "side": "R",
+      "round": 2,
+      "clip": "20261125-110205-cf691514",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 3.399999976158142,
+      "first_commit_s": 4.663,
+      "first_visible_s": 4.726,
+      "first_green_s": 4.726,
+      "remaining_three_commit_s": null,
+      "remaining_three_visible_s": null,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 13,
+      "stable_evidence": 13,
+      "stable_not_painted": [],
+      "paint_ms": [
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        62.91,
+        319.66,
+        15.58,
+        572.46
+      ],
+      "states": {
+        "R03": "installed",
+        "R04": "installed",
+        "R05": "installed",
+        "R06": "installed",
+        "R11": "missing",
+        "R13": "installed",
+        "R15": "installed",
+        "R16": "installed",
+        "R23": "installed",
+        "R27": "installed",
+        "R24": "installed",
+        "R09": "installed",
+        "R17": "missing"
+      },
+      "history": {
+        "R03": [
+          "installed"
+        ],
+        "R04": [
+          "installed"
+        ],
+        "R05": [
+          "installed"
+        ],
+        "R06": [
+          "installed"
+        ],
+        "R11": [
+          "missing"
+        ],
+        "R13": [
+          "installed"
+        ],
+        "R15": [
+          "installed"
+        ],
+        "R16": [
+          "installed"
+        ],
+        "R23": [
+          "installed"
+        ],
+        "R27": [
+          "installed"
+        ],
+        "R24": [
+          "installed"
+        ],
+        "R09": [
+          "installed"
+        ],
+        "R17": [
+          "missing"
+        ]
+      },
+      "classified_holes": null,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "candidate",
+      "side": "L",
+      "round": 2,
+      "clip": "20261125-110225-4273a0da",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.5,
+      "first_commit_s": 2.451,
+      "first_visible_s": 2.607,
+      "first_green_s": 2.607,
+      "remaining_three_commit_s": 4.924,
+      "remaining_three_visible_s": 5.057,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 24,
+      "stable_evidence": 25,
+      "stable_not_painted": [
+        "L02"
+      ],
+      "paint_ms": [
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        156.49,
+        67.56,
+        133.05,
+        222.45
+      ],
+      "states": {
+        "L03": "installed",
+        "L04": "installed",
+        "L05": "installed",
+        "L06": "installed",
+        "L08": "installed",
+        "L09": "installed",
+        "L11": "installed",
+        "L12": "installed",
+        "L13": "installed",
+        "L14": "installed",
+        "L15": "installed",
+        "L16": "installed",
+        "L17": "installed",
+        "L18": "installed",
+        "L19": "installed",
+        "L20": "installed",
+        "L21": "installed",
+        "L22": "installed",
+        "L23": "installed",
+        "L25": "installed",
+        "L26": "installed",
+        "L10": "installed",
+        "L07": "installed",
+        "L24": "installed",
+        "L02": "missing"
+      },
+      "history": {
+        "L03": [
+          "installed"
+        ],
+        "L04": [
+          "installed"
+        ],
+        "L05": [
+          "installed"
+        ],
+        "L06": [
+          "installed"
+        ],
+        "L08": [
+          "installed"
+        ],
+        "L09": [
+          "installed"
+        ],
+        "L11": [
+          "installed"
+        ],
+        "L12": [
+          "installed"
+        ],
+        "L13": [
+          "installed"
+        ],
+        "L14": [
+          "installed"
+        ],
+        "L15": [
+          "installed"
+        ],
+        "L16": [
+          "installed"
+        ],
+        "L17": [
+          "installed"
+        ],
+        "L18": [
+          "installed"
+        ],
+        "L19": [
+          "installed"
+        ],
+        "L20": [
+          "installed"
+        ],
+        "L21": [
+          "installed"
+        ],
+        "L22": [
+          "installed"
+        ],
+        "L23": [
+          "installed"
+        ],
+        "L25": [
+          "installed"
+        ],
+        "L26": [
+          "installed"
+        ],
+        "L10": [
+          "installed"
+        ],
+        "L07": [
+          "installed"
+        ],
+        "L24": [
+          "installed"
+        ],
+        "L02": [
+          "missing"
+        ]
+      },
+      "classified_holes": 127,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "candidate",
+      "side": "R",
+      "round": 2,
+      "clip": "20261125-110205-cf691514",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.5,
+      "first_commit_s": 2.377,
+      "first_visible_s": 2.505,
+      "first_green_s": 2.505,
+      "remaining_three_commit_s": null,
+      "remaining_three_visible_s": null,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 15,
+      "stable_evidence": 15,
+      "stable_not_painted": [],
+      "paint_ms": [
+        128.52,
+        128.52,
+        128.52,
+        128.52,
+        128.52,
+        128.52,
+        128.52,
+        128.52,
+        203.99,
+        81.12,
+        139.35,
+        63.1,
+        63.1,
+        63.1,
+        104.75
+      ],
+      "states": {
+        "R04": "installed",
+        "R11": "missing",
+        "R13": "installed",
+        "R15": "installed",
+        "R16": "installed",
+        "R23": "installed",
+        "R24": "installed",
+        "R27": "installed",
+        "R12": "missing",
+        "R09": "installed",
+        "R17": "missing",
+        "R03": "installed",
+        "R05": "installed",
+        "R08": "installed",
+        "R06": "installed"
+      },
+      "history": {
+        "R04": [
+          "installed"
+        ],
+        "R11": [
+          "missing"
+        ],
+        "R13": [
+          "installed"
+        ],
+        "R15": [
+          "installed"
+        ],
+        "R16": [
+          "installed"
+        ],
+        "R23": [
+          "installed"
+        ],
+        "R24": [
+          "installed"
+        ],
+        "R27": [
+          "installed"
+        ],
+        "R12": [
+          "missing"
+        ],
+        "R09": [
+          "installed"
+        ],
+        "R17": [
+          "missing"
+        ],
+        "R03": [
+          "installed"
+        ],
+        "R05": [
+          "installed"
+        ],
+        "R08": [
+          "installed"
+        ],
+        "R06": [
+          "installed"
+        ]
+      },
+      "classified_holes": 226,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 0,
+      "source": "ab-field"
+    },
+    {
+      "variant": "baseline",
+      "side": "L",
+      "round": 1,
+      "clip": "20261125-110225-4273a0da",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 3,
+      "first_commit_s": 6.062,
+      "first_visible_s": 6.204,
+      "first_green_s": 6.204,
+      "remaining_three_commit_s": 6.062,
+      "remaining_three_visible_s": 6.204,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 22,
+      "stable_evidence": 24,
+      "stable_not_painted": [
+        "L07",
+        "L21"
+      ],
+      "paint_ms": [
+        141.87,
+        141.87,
+        141.87,
+        141.87,
+        141.87,
+        141.87,
+        257.47,
+        428.27,
+        428.27,
+        428.27,
+        428.27,
+        428.27,
+        428.27,
+        428.27,
+        428.27,
+        458.77,
+        458.77,
+        458.77,
+        458.77,
+        2059.27,
+        2059.27,
+        2059.27
+      ],
+      "states": {
+        "L03": "installed",
+        "L04": "installed",
+        "L05": "installed",
+        "L06": "installed",
+        "L07": "installed",
+        "L08": "installed",
+        "L09": "installed",
+        "L10": "installed",
+        "L11": "installed",
+        "L12": "installed",
+        "L13": "installed",
+        "L14": "installed",
+        "L15": "installed",
+        "L16": "installed",
+        "L17": "installed",
+        "L18": "installed",
+        "L19": "installed",
+        "L20": "installed",
+        "L21": "installed",
+        "L22": "installed",
+        "L23": "installed",
+        "L24": "installed",
+        "L25": "installed",
+        "L26": "installed"
+      },
+      "history": {
+        "L03": [
+          "installed"
+        ],
+        "L04": [
+          "installed"
+        ],
+        "L05": [
+          "installed"
+        ],
+        "L06": [
+          "installed"
+        ],
+        "L07": [
+          "installed"
+        ],
+        "L08": [
+          "installed"
+        ],
+        "L09": [
+          "installed"
+        ],
+        "L10": [
+          "installed"
+        ],
+        "L11": [
+          "installed"
+        ],
+        "L12": [
+          "installed"
+        ],
+        "L13": [
+          "installed"
+        ],
+        "L14": [
+          "installed"
+        ],
+        "L15": [
+          "installed"
+        ],
+        "L16": [
+          "installed"
+        ],
+        "L17": [
+          "installed"
+        ],
+        "L18": [
+          "installed"
+        ],
+        "L19": [
+          "installed"
+        ],
+        "L20": [
+          "installed"
+        ],
+        "L21": [
+          "installed"
+        ],
+        "L22": [
+          "installed"
+        ],
+        "L23": [
+          "installed"
+        ],
+        "L24": [
+          "installed"
+        ],
+        "L25": [
+          "installed"
+        ],
+        "L26": [
+          "installed"
+        ]
+      },
+      "classified_holes": null,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 1,
+      "source": "ab-delivery"
+    },
+    {
+      "variant": "baseline",
+      "side": "R",
+      "round": 1,
+      "clip": "20261125-110205-cf691514",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 3,
+      "first_commit_s": 4.347,
+      "first_visible_s": 4.516,
+      "first_green_s": 4.516,
+      "remaining_three_commit_s": null,
+      "remaining_three_visible_s": null,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 15,
+      "stable_evidence": 15,
+      "stable_not_painted": [],
+      "paint_ms": [
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        169.16,
+        416.86,
+        196.36,
+        196.36,
+        196.36
+      ],
+      "states": {
+        "R03": "installed",
+        "R04": "installed",
+        "R05": "installed",
+        "R06": "installed",
+        "R11": "missing",
+        "R13": "installed",
+        "R15": "installed",
+        "R16": "installed",
+        "R23": "installed",
+        "R24": "installed",
+        "R27": "installed",
+        "R09": "installed",
+        "R07": "installed",
+        "R08": "installed",
+        "R17": "missing"
+      },
+      "history": {
+        "R03": [
+          "installed"
+        ],
+        "R04": [
+          "installed"
+        ],
+        "R05": [
+          "installed"
+        ],
+        "R06": [
+          "installed"
+        ],
+        "R11": [
+          "missing"
+        ],
+        "R13": [
+          "installed"
+        ],
+        "R15": [
+          "installed"
+        ],
+        "R16": [
+          "installed"
+        ],
+        "R23": [
+          "installed"
+        ],
+        "R24": [
+          "installed"
+        ],
+        "R27": [
+          "installed"
+        ],
+        "R09": [
+          "installed"
+        ],
+        "R07": [
+          "installed"
+        ],
+        "R08": [
+          "installed"
+        ],
+        "R17": [
+          "missing"
+        ]
+      },
+      "classified_holes": null,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 1,
+      "source": "ab-delivery"
+    },
+    {
+      "variant": "candidate",
+      "side": "L",
+      "round": 1,
+      "clip": "20261125-110225-4273a0da",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 2.6999999284744263,
+      "first_commit_s": 2.471,
+      "first_visible_s": 2.515,
+      "first_green_s": 2.515,
+      "remaining_three_commit_s": 5.198,
+      "remaining_three_visible_s": 5.364,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 25,
+      "stable_evidence": 25,
+      "stable_not_painted": [],
+      "paint_ms": [
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        44.06,
+        155.34,
+        155.34,
+        155.34,
+        155.34,
+        155.34,
+        166.16,
+        160.83,
+        136.81
+      ],
+      "states": {
+        "L06": "installed",
+        "L07": "installed",
+        "L08": "installed",
+        "L09": "installed",
+        "L11": "installed",
+        "L12": "installed",
+        "L14": "installed",
+        "L16": "installed",
+        "L17": "installed",
+        "L18": "installed",
+        "L19": "installed",
+        "L20": "installed",
+        "L21": "installed",
+        "L22": "installed",
+        "L23": "installed",
+        "L25": "installed",
+        "L26": "installed",
+        "L03": "installed",
+        "L04": "installed",
+        "L05": "installed",
+        "L10": "installed",
+        "L15": "installed",
+        "L13": "installed",
+        "L24": "installed",
+        "L02": "missing"
+      },
+      "history": {
+        "L06": [
+          "installed"
+        ],
+        "L07": [
+          "installed"
+        ],
+        "L08": [
+          "installed"
+        ],
+        "L09": [
+          "installed"
+        ],
+        "L11": [
+          "installed"
+        ],
+        "L12": [
+          "installed"
+        ],
+        "L14": [
+          "installed"
+        ],
+        "L16": [
+          "installed"
+        ],
+        "L17": [
+          "installed"
+        ],
+        "L18": [
+          "installed"
+        ],
+        "L19": [
+          "installed"
+        ],
+        "L20": [
+          "installed"
+        ],
+        "L21": [
+          "installed"
+        ],
+        "L22": [
+          "installed"
+        ],
+        "L23": [
+          "installed"
+        ],
+        "L25": [
+          "installed"
+        ],
+        "L26": [
+          "installed"
+        ],
+        "L03": [
+          "installed"
+        ],
+        "L04": [
+          "installed"
+        ],
+        "L05": [
+          "installed"
+        ],
+        "L10": [
+          "installed"
+        ],
+        "L15": [
+          "installed"
+        ],
+        "L13": [
+          "installed"
+        ],
+        "L24": [
+          "installed"
+        ],
+        "L02": [
+          "missing"
+        ]
+      },
+      "classified_holes": 128,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 1,
+      "source": "ab-delivery"
+    },
+    {
+      "variant": "candidate",
+      "side": "R",
+      "round": 1,
+      "clip": "20261125-110205-cf691514",
+      "model": [
+        "8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+      ],
+      "clock_rtt_ms": 3.5,
+      "first_commit_s": 1.792,
+      "first_visible_s": 1.92,
+      "first_green_s": 1.92,
+      "remaining_three_commit_s": null,
+      "remaining_three_visible_s": null,
+      "turn_prompt_s": null,
+      "passed_visible_s": null,
+      "visible_holes": 17,
+      "stable_evidence": 17,
+      "stable_not_painted": [],
+      "paint_ms": [
+        128.86,
+        128.86,
+        128.86,
+        128.86,
+        128.86,
+        128.86,
+        128.86,
+        128.86,
+        128.86,
+        159.92,
+        68.92,
+        68.92,
+        68.92,
+        68.92,
+        68.92,
+        68.92,
+        68.92
+      ],
+      "states": {
+        "R01": "missing",
+        "R04": "installed",
+        "R11": "missing",
+        "R13": "installed",
+        "R15": "installed",
+        "R16": "installed",
+        "R23": "installed",
+        "R24": "installed",
+        "R27": "installed",
+        "R02": "missing",
+        "R03": "installed",
+        "R05": "installed",
+        "R06": "installed",
+        "R07": "installed",
+        "R08": "installed",
+        "R09": "installed",
+        "R17": "missing"
+      },
+      "history": {
+        "R01": [
+          "missing"
+        ],
+        "R04": [
+          "installed"
+        ],
+        "R11": [
+          "missing"
+        ],
+        "R13": [
+          "installed"
+        ],
+        "R15": [
+          "installed"
+        ],
+        "R16": [
+          "installed"
+        ],
+        "R23": [
+          "installed"
+        ],
+        "R24": [
+          "installed"
+        ],
+        "R27": [
+          "installed"
+        ],
+        "R02": [
+          "missing"
+        ],
+        "R03": [
+          "installed"
+        ],
+        "R05": [
+          "installed"
+        ],
+        "R06": [
+          "installed"
+        ],
+        "R07": [
+          "installed"
+        ],
+        "R08": [
+          "installed"
+        ],
+        "R09": [
+          "installed"
+        ],
+        "R17": [
+          "missing"
+        ]
+      },
+      "classified_holes": 265,
+      "quick_check": "ok",
+      "bad_links": 0,
+      "browser_errors": [],
+      "series": 1,
+      "source": "ab-delivery"
+    }
+  ],
+  "timing_scope": "Two partially occluded single-face clips; calibrated browser animation-frame sampling; not independent workpieces"
+}

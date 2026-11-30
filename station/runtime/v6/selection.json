@@ -1,0 +1,67 @@
+{
+  "selected": "epoch25",
+  "checkpoint_sha256": "6a982c690906592c146174aa89a916189b1e3e3bd0ea45aa056c124a8472c405",
+  "basis": "34 validation photos and 12 development keyframes",
+  "ranking": [
+    {
+      "label": "epoch25",
+      "eligible": true,
+      "score": 0.87727964589134
+    },
+    {
+      "label": "epoch45",
+      "eligible": true,
+      "score": 0.8766337435488002
+    },
+    {
+      "label": "best",
+      "eligible": true,
+      "score": 0.8766337435488002
+    },
+    {
+      "label": "last",
+      "eligible": true,
+      "score": 0.8750156283156404
+    },
+    {
+      "label": "epoch35",
+      "eligible": true,
+      "score": 0.873190553508071
+    },
+    {
+      "label": "epoch40",
+      "eligible": true,
+      "score": 0.8705939575504792
+    },
+    {
+      "label": "epoch30",
+      "eligible": true,
+      "score": 0.8592872240980496
+    },
+    {
+      "label": "epoch10",
+      "eligible": true,
+      "score": 0.8505808816116425
+    },
+    {
+      "label": "epoch5",
+      "eligible": true,
+      "score": 0.8470639871254338
+    },
+    {
+      "label": "epoch20",
+      "eligible": false,
+      "score": 0.87113751197215
+    },
+    {
+      "label": "epoch15",
+      "eligible": false,
+      "score": 0.8583634579151352
+    },
+    {
+      "label": "epoch0",
+      "eligible": false,
+      "score": 0.7674722185031463
+    }
+  ]
+}

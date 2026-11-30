@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="soarm-app" content="inspection">
+  <title>SOARM 孔位调试台</title>
+  <link rel="stylesheet" href="/debug.css">
+  <script src="/video.js" defer></script>
+  <script src="/debug.js" defer></script>
+  <script src="/references.js" defer></script>
+</head>
+<body data-page="debug">
+  <header class="top">
+    <h1>SOARM <span>孔位调试台</span></h1>
+    <div class="top-actions">
+      <a class="page-link" href="/">检测首页</a>
+      <span id="connection" role="status" class="indicator">正在连接</span>
+      <button id="trial-toggle" class="inspection-only" type="button" aria-pressed="false" disabled>实时试判</button>
+      <button id="reference-toggle" aria-expanded="false" aria-controls="reference-settings">参考图设置</button>
+      <button id="frame-action" class="primary" disabled>冻结当前帧</button>
+    </div>
+  </header>
+  <main>
+    <p id="frame-notice" class="notice error" role="status" hidden></p>
+    <div class="workbench">
+      <figure class="camera panel">
+        <figcaption><strong>相机直播</strong><span id="video-frame" class="mono"></span></figcaption>
+        <div class="viewport">
+          <div id="camera-placeholder">等待相机画面</div>
+          <canvas id="video" aria-label="相机画面" hidden></canvas>
+        </div>
+      </figure>
+      <aside class="controls" aria-label="定位与参数">
+        <section class="panel inspector">
+          <div id="face-picker" class="face-picker" aria-label="当前检查面"></div>
+          <div class="score">
+            <div><span class="muted" id="location-label">已定位</span><div id="count" class="count mono">—</div></div>
+            <div id="installed-summary" class="inspection-only" hidden><span class="muted" id="installed-label">已装</span><div id="installed-count" class="count mono">—</div></div>
+            <div class="legend debug-only"><span>● 已定位</span><span>○ 未定位</span><span>– 未覆盖</span></div>
+          </div>
+          <section class="inspection-only scan-progress" id="scan-progress" hidden aria-label="工件扫描">
+            <div class="scan-heading">
+              <strong id="scan-count"></strong>
+              <button id="scan-start" type="button">开始扫描</button>
+            </div>
+            <p id="scan-state" class="muted" role="status"></p>
+            <p id="scan-auto" class="muted" hidden></p>
+            <p id="scan-error" class="notice error" role="status" hidden></p>
+          </section>
+          <p id="coverage" class="muted"></p>
+          <div class="legend inspection-legend inspection-only" aria-label="螺丝状态">
+            <span id="legend-installed" data-outcome="installed">● 已装</span><span id="legend-review" data-outcome="review">● 无法确定</span><span id="legend-missing" data-outcome="missing">● 未装</span>
+          </div>
+          <div class="hole-list" id="holes" aria-label="孔位选择"></div>
+          <div class="selection">
+            <strong id="selected">R03</strong>
+            <span id="reason">等待检测</span>
+            <span id="screw-status"></span>
+          </div>
+          <div class="inspection-only scan-tools" id="scan-tools" hidden>
+            <p id="scan-hint" class="muted"></p>
+            <div class="scan-actions">
+              <button type="button" id="scan-capture" class="primary">查看孔口并确认</button>
+              <button type="button" id="scan-next">下一待扫孔</button>
+              <button type="button" id="scan-recheck">复检此孔</button>
+            </div>
+          </div>
+          <div class="inspection-only" id="rescan-tools" hidden>
+            <p id="rescan-hint" class="muted" aria-live="polite"></p>
+            <button type="button" id="rescan" class="primary">复扫此孔</button>
+          </div>
+        </section>
+        <section class="panel tuning debug-only">
+          <h2>试验参数</h2>
+          <p id="tune-note" class="muted">应用到下一张调试帧</p>
+          <form id="parameters">
+            <div id="fields"></div>
+            <div class="form-actions">
+              <button type="submit" class="primary">应用</button>
+              <button id="defaults" type="button">恢复默认</button>
+            </div>
+          </form>
+          <p id="notice" class="notice" role="status"></p>
+        </section>
+      </aside>
+      <section class="steps" aria-labelledby="steps-title">
+        <div class="steps-header">
+          <div><h2 id="steps-title">检测过程</h2><span id="frame-id" class="mono muted"></span></div>
+          <button id="reacquire" class="debug-only" aria-pressed="false" hidden>强制宽搜</button>
+          <div class="selectors debug-only" id="selectors" hidden>
+            <label id="attempt-control">配准尝试 <select id="attempt"></select></label>
+            <label id="anchor-control">锚点 <select id="anchor"></select></label>
+          </div>
+        </div>
+        <div id="pipeline" class="pipeline"></div>
+        <div id="inspection-preview" class="inspection-only" hidden>
+          <canvas id="inspection-video" aria-label="实时孔位检测画面"></canvas>
+          <figure id="rescan-inset" hidden><canvas id="rescan-crop" width="144" height="144"></canvas><figcaption id="rescan-caption"></figcaption></figure>
+        </div>
+        <p id="stage-placeholder" class="muted placeholder" role="status">等待相机画面</p>
+      </section>
+      <section id="reference-settings" class="reference-settings" aria-labelledby="reference-title" hidden>
+        <div class="reference-heading">
+          <div><h2 id="reference-title">参考图设置</h2><p class="muted">摆好检查面并让待检部件完整入画。</p></div>
+        </div>
+        <div id="reference-faces" class="reference-faces" aria-label="选择要标定的检查面"></div>
+        <div class="panel reference-editor">
+          <div class="reference-heading ref-toolbar">
+            <div><h3 id="ref-face-label"></h3><span id="ref-photo-seq" class="muted mono"></span></div>
+            <div class="ref-buttons">
+              <button id="ref-edit" hidden>在当前参考图上标定</button>
+              <button id="ref-capture" class="primary" disabled>拍摄参考图</button>
+            </div>
+          </div>
+          <p id="ref-message" class="notice" role="status"></p>
+          <div id="ref-save-actions" class="ref-buttons ref-save-actions" hidden>
+            <button id="ref-discard-local">撤销未保存改动</button>
+            <button id="ref-save">保存草稿</button>
+            <button id="ref-activate" class="primary">保存并启用</button>
+          </div>
+          <div id="ref-calibration" class="ref-calibration" hidden>
+            <div class="ref-image-pane">
+              <div class="ref-image-tools">
+                <span id="ref-summary" class="muted"></span>
+                <label>图像缩放 <select id="ref-zoom">
+                  <option value="1">适应</option><option value="2">2×</option><option value="3">3×</option>
+                </select></label>
+              </div>
+              <div id="ref-image-scroll">
+                <div id="ref-picture" data-zoom="1">
+                  <img id="ref-image" alt="待标定的参考图">
+                  <svg id="ref-overlay" viewBox="0 0 1440 2560" role="img" aria-label="参考图孔位和锚点标记"></svg>
+                </div>
+              </div>
+            </div>
+            <div class="ref-fields">
+              <label>部件孔组 <select id="ref-group"></select></label>
+              <div class="ref-mode" aria-label="标记类型">
+                <button id="ref-hole-mode" aria-pressed="true">标孔位</button>
+                <button id="ref-anchor-mode" aria-pressed="false">标锚点</button>
+              </div>
+              <div id="ref-holes" class="ref-fields">
+                <label>孔号 <select id="ref-hole"></select></label>
+                <p id="ref-hole-label" class="muted"></p>
+                <div class="ref-dimensions">
+                  <label>宽 px <input id="ref-width" type="number" min="12" max="120" value="28"></label>
+                  <label>高 px <input id="ref-height" type="number" min="12" max="120" value="28"></label>
+                </div>
+                <label>装配要求 <select id="ref-requirement">
+                  <option value="pending">待确认</option><option value="required">应装</option><option value="reserved">预留</option>
+                </select></label>
+                <button id="ref-remove-hole">移除此孔标记</button>
+              </div>
+              <div id="ref-anchors" class="ref-fields" hidden>
+                <label>结构锚点 <select id="ref-anchor"></select></label>
+                <label>半径 px <input id="ref-radius" type="number" min="12" max="40" value="17"></label>
+                <button id="ref-remove-anchor">移除此锚点</button>
+              </div>
+              <p id="ref-mark-hint" class="muted">点击参考图标记当前孔心。</p>
+              <button id="ref-confirm">确认本组预填</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="scan-dialog" aria-labelledby="scan-dialog-title">
+    <div class="dialog-header"><strong id="scan-dialog-title"></strong><button id="scan-close" type="button">关闭</button></div>
+    <img id="scan-evidence" alt="当前工件孔口原图">
+    <p id="scan-warning" class="muted">看清孔口后确认。</p>
+    <p id="scan-dialog-error" class="notice error" role="alert" hidden></p>
+    <div class="scan-actions">
+      <button id="scan-missing" type="button">确认空孔</button>
+      <button id="scan-installed" class="primary" type="button">确认已装</button>
+    </div>
+  </dialog>
+  <dialog id="image-dialog">
+    <div class="dialog-header"><strong id="image-caption"></strong><button id="close-image">关闭</button></div>
+    <img id="image-large" alt="">
+  </dialog>
+</body>
+</html>

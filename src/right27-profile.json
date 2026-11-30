@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "reference": "references/86a5510ee5abf8ae6a524bf1553a36538ded9a2927595ca6e57b6008f4c66c51.png",
+  "groups": [
+    {
+      "name": "夹爪固定侧 R01–R02",
+      "anchors": [
+        {"center": [823, 386], "radius": 17},
+        {"center": [855, 322], "radius": 17},
+        {"center": [1063, 434], "radius": 17},
+        {"center": [1015, 370], "radius": 17},
+        {"center": [935, 522], "radius": 17}
+      ],
+      "holes": [
+        {"id": "R01", "center": [880, 349], "size": [24, 16], "state": "pending", "partial_rim": true},
+        {"id": "R02", "center": [949, 436], "size": [26, 20], "state": "pending"}
+      ]
+    },
+    {
+      "name": "夹爪圆端 R03–R06",
+      "anchors": [
+        {"center": [657, 415], "radius": 13},
+        {"center": [737, 533], "radius": 17},
+        {"center": [774, 398], "radius": 20},
+        {"center": [662, 495], "radius": 13},
+        {"center": [741, 547], "radius": 17}
+      ],
+      "holes": [
+        {"id": "R03", "center": [698, 449], "size": [33, 27], "state": "pending"},
+        {"id": "R04", "center": [755, 433], "size": [30, 27], "state": "pending"},
+        {"id": "R05", "center": [715, 502], "size": [32, 28], "state": "pending"},
+        {"id": "R06", "center": [774, 485], "size": [30, 29], "state": "pending"}
+      ]
+    },
+    {
+      "name": "腕部圆端 R07–R10",
+      "anchors": [
+        {"center": [1035, 610], "radius": 21},
+        {"center": [980, 630], "radius": 17},
+        {"center": [1178, 821], "radius": 19},
+        {"center": [1171, 909], "radius": 17},
+        {"center": [1089, 928], "radius": 18}
+      ],
+      "holes": [
+        {"id": "R07", "center": [1076, 840], "size": [32, 34], "state": "pending"},
+        {"id": "R08", "center": [1127, 811], "size": [31, 34], "state": "pending"},
+        {"id": "R09", "center": [1109, 895], "size": [35, 35], "state": "pending"},
+        {"id": "R10", "center": [1161, 865], "size": [31, 34], "state": "pending"}
+      ]
+    },
+    {
+      "name": "近腕连接座 R11–R12",
+      "anchors": [
+        {"center": [965, 813], "radius": 17},
+        {"center": [1029, 821], "radius": 17},
+        {"center": [1053, 877], "radius": 17},
+        {"center": [957, 1021], "radius": 17},
+        {"center": [829, 909], "radius": 17}
+      ],
+      "holes": [
+        {"id": "R11", "center": [922, 845], "size": [27, 24], "state": "pending"},
+        {"id": "R12", "center": [963, 972], "size": [30, 31], "state": "pending"}
+      ]
+    },
+    {
+      "name": "左连杆圆端 R13–R17",
+      "anchors": [
+        {"center": [250, 1075], "radius": 18},
+        {"center": [215, 1146], "radius": 20},
+        {"center": [276, 1226], "radius": 20},
+        {"center": [399, 1033], "radius": 19},
+        {"center": [429, 1184], "radius": 20}
+      ],
+      "holes": [
+        {"id": "R13", "center": [246, 1126], "size": [33, 36], "state": "pending"},
+        {"id": "R14", "center": [305, 1107], "size": [35, 35], "state": "pending"},
+        {"id": "R15", "center": [263, 1186], "size": [34, 36], "state": "pending"},
+        {"id": "R16", "center": [323, 1167], "size": [35, 35], "state": "pending"},
+        {"id": "R17", "center": [282, 1145], "size": [23, 23], "state": "pending"}
+      ]
+    },
+    {
+      "name": "右连杆圆端 R18–R22",
+      "anchors": [
+        {"center": [1011, 1045], "radius": 13},
+        {"center": [1124, 1082], "radius": 16},
+        {"center": [1088, 1180], "radius": 16},
+        {"center": [1121, 1128], "radius": 19},
+        {"center": [998, 1201], "radius": 19}
+      ],
+      "holes": [
+        {"id": "R18", "center": [1009, 1081], "size": [36, 39], "state": "pending"},
+        {"id": "R19", "center": [1071, 1059], "size": [35, 38], "state": "pending"},
+        {"id": "R20", "center": [1029, 1139], "size": [39, 40], "state": "pending"},
+        {"id": "R21", "center": [1093, 1119], "size": [36, 39], "state": "pending"},
+        {"id": "R22", "center": [1054, 1098], "size": [21, 23], "state": "pending"}
+      ]
+    },
+    {
+      "name": "左下连杆 R23–R24",
+      "anchors": [
+        {"center": [222, 1289], "radius": 22},
+        {"center": [274, 1419], "radius": 21},
+        {"center": [439, 1370], "radius": 21},
+        {"center": [411, 1214], "radius": 21},
+        {"center": [535, 1337], "radius": 19}
+      ],
+      "holes": [
+        {"id": "R23", "center": [285, 1349], "size": [26, 31], "state": "pending"},
+        {"id": "R24", "center": [405, 1309], "size": [27, 32], "state": "pending"}
+      ]
+    },
+    {
+      "name": "右下连接座 R25–R26",
+      "anchors": [
+        {"center": [941, 1212], "radius": 17},
+        {"center": [962, 1247], "radius": 17},
+        {"center": [1081, 1219], "radius": 17},
+        {"center": [1025, 1408], "radius": 17},
+        {"center": [1102, 1387], "radius": 17}
+      ],
+      "holes": [
+        {"id": "R25", "center": [981, 1296], "size": [28, 34], "state": "pending"},
+        {"id": "R26", "center": [1114, 1296], "size": [25, 32], "state": "pending"}
+      ]
+    },
+    {
+      "name": "底座侧面 R27",
+      "anchors": [
+        {"center": [389, 1418], "radius": 23},
+        {"center": [675, 1496], "radius": 22},
+        {"center": [415, 1619], "radius": 22},
+        {"center": [655, 1620], "radius": 23},
+        {"center": [474, 1398], "radius": 19}
+      ],
+      "holes": [
+        {"id": "R27", "center": [510, 1557], "size": [23, 25], "state": "pending"}
+      ]
+    }
+  ]
+}

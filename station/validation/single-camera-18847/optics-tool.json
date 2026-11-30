@@ -1,0 +1,12 @@
+{
+  "source": "Software fixture using brightness variants of two archived empty images and twelve real occupied frames; no physical calibration selected",
+  "valid": {
+    "empty_recognized": 4,
+    "occupied_as_empty": 0,
+    "sha256": "8f3c1cc739ff4b11adc24863f9bc301fd2efce30d29e493f9bd03d5e6e7ba70f",
+    "scope": "empty-bench recognition, not hole classification or release"
+  },
+  "different_stream": "原帧或见证人无效",
+  "duplicate_sequence": "原帧或见证人无效",
+  "mislabelled_occupied": "空台识别 4/4，有工件误判为空台 12/12。请保留这一轮并另建设置复测。"
+}

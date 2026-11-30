@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>53 孔螺丝试判 · SOARM</title><style>
+*{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;color:#20342f;background:#f4f6f4;margin:0}main{max-width:1160px;margin:auto;padding:16px}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:24px}h2{font-size:18px;margin:12px 0}a{color:#176550}.layout{display:grid;grid-template-columns:minmax(250px,1fr) 1.3fr;gap:18px}canvas{width:100%;height:auto;max-height:78vh;object-fit:contain;background:#18221f;border-radius:8px}section{background:white;border-radius:8px;padding:14px}p{margin:4px 0 10px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:5px}.tile{padding:5px 7px;border-left:4px solid #afb6b2;background:#f4f5f4;font-size:13px}.installed{border-color:#198655}.missing{border-color:#d0493e}.review{border-color:#c58b0b}.tile small{display:block}.status{font-variant-numeric:tabular-nums}@media(max-width:680px){.layout{grid-template-columns:1fr}canvas{max-height:55vh}}
+.focus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.focus-grid small{font-variant-numeric:tabular-nums}
+</style><main><header><h1>53 孔螺丝试判</h1><a href="/">返回检查工位</a></header><div class="layout"><div><canvas width="450" height="800" aria-label="同帧孔位试判"></canvas><p class="status" role="status">正在连接</p></div><section><p>这里显示当前一帧的判断。黄圈表示需要复看，多帧结果在主工位查看。</p><div id="holes"></div></section></div></main>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),statusLine=document.querySelector('.status');
+const cells=new Map(),titles={installed:'有螺丝',missing:'没螺丝',waiting:'待看'};
+const focus=new Set(['L21','R17','R22','R23']);
+function addGroup(label,ids,focused=false){
+ const heading=document.createElement('h2'),grid=document.createElement('div');
+ heading.textContent=label;grid.className=focused?'grid focus-grid':'grid';document.querySelector('#holes').append(heading,grid);
+ for(const id of ids){const cell=document.createElement('div');cell.dataset.hole=id;
+ grid.append(cell);cells.set(id,cell);}
+}
+addGroup('重点孔',focus,true);
+for(const [side,count] of [['L',26],['R',27]]){
+ const ids=Array.from({length:count},(_,i)=>side+String(i+1).padStart(2,'0'));
+ addGroup(side==='L'?'左侧其余孔':'右侧其余孔',ids.filter(id=>!focus.has(id)));
+}
+function detail(cell,message){const line=document.createElement('small');line.textContent=message;cell.append(line);}
+function render(frame,img){
+ ctx.clearRect(0,0,450,800);if(img)ctx.drawImage(img,0,0);
+ for(const [id,cell] of cells){const h=frame?.holes[id],state=h?.state||'waiting',review=h?.review;
+ cell.className='tile '+(review?'review':state);
+ cell.textContent=id+' '+(focus.has(id)&&review?'待复看':titles[state]);
+ if(review&&!focus.has(id))detail(cell,'建议复看');
+ if(focus.has(id)){
+   if(Number.isFinite(h?.installed)&&Number.isFinite(h?.missing)){
+     detail(cell,'有 '+(h.installed*100).toFixed(1)+'% · 无 '+(h.missing*100).toFixed(1)+'%');
+   }
+   if(review)detail(cell,h.reason||'分数未达到试判门槛');
+   else if(frame&&!h)detail(cell,frame.side===id[0]?'本帧未定位':'等待该侧入镜');
+ }
+ cell.title=h?.reason||'';
+ if(h&&img){ctx.strokeStyle=review?'#ffc235':state==='missing'?'#ff635c':'#54e197';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(h.x,h.y,6,0,2*Math.PI);ctx.stroke();ctx.font='bold 10px system-ui';
+ ctx.strokeStyle='#18221f';ctx.lineWidth=3;ctx.strokeText(id,h.x+7,h.y-4);ctx.fillStyle='white';ctx.fillText(id,h.x+7,h.y-4);}
+ }
+}
+let until=0,last='',generation=0;
+function clear(message){last='';until=0;render(null,null);statusLine.textContent=message;}
+document.addEventListener('visibilitychange',()=>{generation++;clear('等待新画面');});
+setInterval(()=>{if(until && performance.now()>until)clear('等待新画面');},200);
+async function poll(){
+ const token=generation,start=performance.now();
+ try{if(!document.hidden){const r=await fetch('/api/binary-trial',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+ if(!r.ok)throw Error();const f=await r.json();if(token!==generation)return;
+ if(!f.seq){clear(f.reason);return;}const key=f.stream+'/'+f.seq;
+ if(last!==key){const img=new Image();img.src='data:image/jpeg;base64,'+f.image;await img.decode();
+ if(token!==generation)return;const expires=start+3000-f.age_ms;if(performance.now()>=expires){clear('等待新画面');return;}
+ render(f,img);last=key;until=expires;statusLine.textContent='帧 '+f.seq+' · 定位 '+Object.keys(f.holes).length+' / 53';}
+ }}catch{clear('连接中断，等待新画面');}finally{setTimeout(poll,550);}
+}render(null,null);poll();
+</script></html>

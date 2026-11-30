@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOARM · 独立采集</title>
+<style>*{box-sizing:border-box}body{background:#101819;color:#e3efec;font:17px/1.6 system-ui;margin:24px auto;padding:0 16px;max-width:840px}main{display:flex;gap:24px;flex-wrap:wrap}img{width:min(310px,100%);border-radius:8px}article{max-width:410px}button,select{background:#243b3c;color:white;border:1px solid #557776;border-radius:6px;padding:8px 13px;margin:6px;font:inherit}button:disabled{opacity:.5}output{display:block;color:#8ae4ce}a{color:#93d6cf}</style>
+<h1>独立验证与盲测采集</h1><main><img id="im" alt="相机预览"><article>
+<p>每次重新摆到容易漏孔的位置。点录制后停稳 4 秒，慢转 4 秒，再用手遮住一个孔组并移开。</p>
+<label>本轮 <select id="role"><option value="val">验证</option><option value="blind">盲测</option></select></label>
+<div><button data-side="L">录制左面</button><button data-side="R">录制右面</button></div><output id="status" aria-live="polite"></output>
+<p id="remaining"></p><h3>已保存</h3><ul id="rounds"></ul><a href="/">同帧对照</a></article></main>
+<script>
+const el=id=>document.getElementById(id),img=el('im');function next(){if(document.hidden){setTimeout(next,800);return}img.src='/preview?t='+Date.now()}img.onload=()=>setTimeout(next,280);img.onerror=()=>setTimeout(next,1000);next();
+const requested=new URLSearchParams(location.search).get('role');
+async function list(){
+ const rounds=await(await fetch('/rounds')).json();
+ const labels={val:'验证',blind:'盲测'},sides={L:'左面',R:'右面'};
+ const missing=Object.keys(labels).flatMap(role=>Object.keys(sides).filter(side=>!rounds.some(r=>r.role===role&&r.side===side)).map(side=>({role,side})));
+ if(requested in labels)el('role').value=requested;
+ else if(missing.length)el('role').value=missing[0].role;
+ el('remaining').textContent=missing.length?'还需录制 '+missing.map(r=>labels[r.role]+sides[r.side]).join('、'):'四组均已保存。';
+ el('rounds').replaceChildren(...rounds.map(r=>{const li=document.createElement('li');li.textContent=labels[r.role]+' · '+sides[r.side]+' · '+r.frames+' 张原图';return li}));
+}list();
+document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{document.querySelectorAll('button,select').forEach(x=>x.disabled=true);const start=Date.now();function tick(){let t=(Date.now()-start)/1000;el('status').textContent=t<4?'停稳 '+Math.ceil(4-t)+' 秒':t<8?'缓慢转动机械臂':'用手遮住孔组，再移开'}tick();const timer=setInterval(tick,200);try{const r=await fetch('/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({side:b.dataset.side,role:el('role').value})});if(!r.ok)throw Error(await r.text());const j=await r.json();el('status').textContent='已保存 '+j.native+' 张原图和 '+j.preview+' 帧连续预览';await list()}catch(e){el('status').textContent=String(e)}finally{clearInterval(timer);document.querySelectorAll('button,select').forEach(x=>x.disabled=false)}})
+</script></html>

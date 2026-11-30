@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>跟图拍螺丝 · SOARM</title>
+    <link rel="stylesheet" href="/workbench.css" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f2f4ef;
+        color: #192c25;
+        font-family: system-ui, sans-serif;
+        margin: 0;
+      }
+      header {
+        height: 56px;
+        border-bottom: 1px solid #d5ded6;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 0 max(16px, calc((100vw - 960px) / 2));
+        white-space: nowrap;
+        background: #fff;
+      }
+      a {
+        color: #235947;
+      }
+      main {
+        max-width: 960px;
+        margin: auto;
+        padding: 24px 16px 48px;
+      }
+      .surface,
+      details {
+        background: white;
+        border: 1px solid #d3ded6;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: clamp(22px, 3.5vw, 32px);
+        line-height: 1.3;
+        margin: 4px 0 8px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      p {
+        line-height: 1.55;
+        margin: 8px 0 16px;
+      }
+      .bar,
+      nav,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .bar {
+        justify-content: space-between;
+      }
+      button,
+      select,
+      .action {
+        font: inherit;
+        min-height: 40px;
+        border-radius: 8px;
+        padding: 8px 14px;
+        border: 1px solid #c8d5cc;
+        background: #fff;
+        color: #244436;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .primary,
+      .action {
+        background: #176447;
+        color: white;
+        border-color: #176447;
+        padding: 12px 22px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      button[aria-pressed='true'] {
+        border-color: #277b5c;
+        background: #e3f2e9;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figcaption,
+      #step,
+      .muted {
+        color: #53665b;
+        font-size: 14px;
+      }
+      #visuals {
+        display: grid;
+        grid-template-columns: minmax(118px, 0.72fr) minmax(170px, 1.28fr) minmax(150px, 1fr);
+        gap: 12px;
+        margin: 16px 0;
+      }
+      #visuals.noCamera {
+        grid-template-columns: minmax(128px, 0.6fr) minmax(180px, 1.15fr);
+        max-width: 720px;
+      }
+      .photo {
+        height: clamp(200px, 33vh, 330px);
+        border-radius: 8px;
+        background: #e9eee8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .whole {
+        position: relative;
+        height: 100%;
+        aspect-ratio: 9/16;
+        max-width: 100%;
+      }
+      .whole img {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .pin {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 15%;
+        aspect-ratio: 1;
+        border: 3px solid #ffe000;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px #293423;
+      }
+      figcaption {
+        margin-top: 5px;
+      }
+      .cameraImg {
+        position: relative;
+        height: 100%;
+        aspect-ratio: 9/16;
+      }
+      .cameraImg canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #cameraInfo {
+        margin: 4px 0;
+      }
+      #frozenBox {
+        max-height: 62vh;
+        overflow: auto;
+        background: #24332c;
+        text-align: center;
+        border-radius: 8px;
+      }
+      #frozen {
+        display: block;
+        margin: auto;
+        max-width: 100%;
+        max-height: 59vh;
+        cursor: crosshair;
+      }
+      #frozen.zoom {
+        max-width: none;
+        max-height: none;
+      }
+      #zoom {
+        margin: 8px 0;
+      }
+      .actions {
+        margin-top: 16px;
+      }
+      .notice {
+        color: #853b10;
+        font-weight: 600;
+      }
+      .notice:empty {
+        display: none;
+      }
+      summary {
+        cursor: pointer;
+      }
+      .tech {
+        margin-top: 16px;
+      }
+      .tech label,
+      .tech button {
+        margin-right: 8px;
+      }
+      #outcome p {
+        margin: 6px 0;
+      }
+      .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0 18px;
+        font-size: 14px;
+        text-align: left;
+      }
+      .report-table :is(th, td) {
+        padding: 6px;
+        border-bottom: 1px solid #d3ded6;
+      }
+      .report-table caption {
+        text-align: left;
+        font-weight: 650;
+      }
+      #outcome details {
+        padding: 12px;
+        margin: 8px 0;
+      }
+      #targetList {
+        margin-top: 12px;
+      }
+      #targetList button {
+        font-size: 14px;
+      }
+      .action:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #a36b00;
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        main {
+          padding: 12px 8px;
+        }
+        .surface,
+        details {
+          padding: 16px;
+        }
+        header {
+          gap: 12px;
+          font-size: 14px;
+        }
+        #visuals,
+        #visuals.noCamera {
+          grid-template-columns: 1fr 1.35fr;
+          gap: 8px;
+        }
+        .photo {
+          height: 190px;
+        }
+        #camFig {
+          grid-column: 1/-1;
+        }
+        #camFig .photo {
+          height: 235px;
+        }
+        .actions .primary {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><b>SOARM</b><span>跟图拍螺丝</span><a href="/" style="margin-left: auto">标注工作台</a></header>
+    <main>
+      <section class="surface">
+        <div class="bar"><span id="step"></span><small id="part" class="muted"></small></div>
+        <h1 id="title">先照着照片找到螺丝</h1>
+        <p id="instruction">黄圈标出目标位置，现在可以拿起机械臂对照。</p>
+        <nav id="targetList" aria-label="查看螺丝位置"></nav>
+        <div id="frozenPane" hidden>
+          <div id="frozenBox"><img id="frozen" alt="刚拍下的现场原图，点击目标孔中心" /></div>
+          <button id="zoom">放大到原始尺寸</button>
+          <button id="showGuide" aria-expanded="false" aria-controls="visuals">再看参考照片</button>
+        </div>
+        <div id="visuals" class="noCamera">
+          <figure>
+            <div class="photo">
+              <div class="whole">
+                <img id="whole" alt="机械臂实拍全景" /><span id="pin" class="pin"></span>
+              </div>
+            </div>
+            <figcaption>在机械臂上的位置</figcaption>
+          </figure>
+          <figure>
+            <div class="photo"><img id="closeup" alt="目标螺丝近照，黄圈指向孔中心" /></div>
+            <figcaption id="landmark"></figcaption>
+          </figure>
+          <figure id="camFig" hidden>
+            <div class="photo">
+              <div class="cameraImg"><canvas id="preview" width="450" height="800"></canvas></div>
+            </div>
+            <figcaption id="cameraInfo">正在连接工位相机</figcaption>
+          </figure>
+        </div>
+        <div class="actions">
+          <button id="primary" class="primary">开始跟图操作</button
+          ><a class="action" id="blindLink" href="/v8-blind" target="_blank" rel="noopener" hidden
+            >打开匿名看图页</a
+          ><button id="another" hidden>换个摆放，再拍一轮</button
+          ><button id="unavailable" hidden>照片里找不到这颗</button>
+        </div>
+        <p id="notice" class="notice" role="status"></p>
+      </section>
+      <details id="advanced">
+        <summary>采集记录与模型验收</summary>
+        <div class="tech">
+          <label
+            >下轮用途
+            <select id="split">
+              <option value="auto">自动分组</option>
+              <option value="train">训练</option>
+              <option value="validation">选方案</option>
+              <option value="test">独立盲测</option>
+            </select></label
+          ><label>下轮孔位 <select id="next-target"><option value="">首批三孔</option></select></label><button id="new">另开独立轮次</button
+          ><select id="rounds" aria-label="继续此前的轮次"></select>
+        </div>
+        <div class="tech">
+          <label
+            >补拍遮挡
+            <select id="extraHole"></select></label
+          ><button id="extra">拍遮挡对照</button>
+        </div>
+        <h2>匿名判图</h2>
+        <p id="readers"></p>
+        <a href="/v8-blind" target="_blank" rel="noopener">给另一位同事打开匿名页</a>
+        <div id="diagnosis"></div>
+        <h2>逐孔验收</h2>
+        <p>每孔用独立摆位验证 20 组已装、20 组空孔和 5 组看不清。</p>
+        <div class="actions">
+          <button id="compare">比较三种方法</button><button id="assess">验收独立盲测</button
+          ><button id="release">启用通过的孔</button>
+        </div>
+        <p id="model"></p>
+        <div id="outcome"></div>
+      </details>
+    </main>
+    <script src="/v8-pilot.js"></script>
+  </body>
+</html>
