@@ -9,4 +9,4 @@ Jetson 主入口在 `/home/seeed/workspace/soarm-screw-inspection/station`。在
 
 [验收记录及实际删除清单](validation/验收.md)
 
-18847 使用 11 月 30 日模型、独立工件库和原帧证据。在 Jetson 项目根目录运行 `./station/start-18847.sh`，结束时执行 `./station/start-18847.sh stop`。[板端启动入口](start-18847.sh) · [现场摆位与整件盲测](candidates/single-camera-18847/README.md) · [与 18781 的回放对照](validation/single-camera-18847/验收.md)
+18847 使用 11 月 30 日模型、独立工件库和原帧证据。在 Jetson 项目根目录运行 `./station/start-18847.sh`，局域网设备即可用浏览器打开 `http://192.168.3.166:18847/?timing=1`。结束时在 Jetson 执行 `./station/start-18847.sh stop`。[板端启动入口](start-18847.sh) · [现场摆位与整件盲测](candidates/single-camera-18847/README.md) · [与 18781 的回放对照](validation/single-camera-18847/验收.md)

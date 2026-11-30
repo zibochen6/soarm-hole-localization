@@ -5,7 +5,7 @@
 | 在 Jetson 上操作 | 项目根目录命令 |
 |---|---|
 | 打开已部署的现场工位 | `./station/start.sh`，浏览器打开 `http://127.0.0.1:18781/` |
-| 启动加速试检 | `./station/start-18847.sh`，浏览器打开 `http://127.0.0.1:18847/?timing=1` |
+| 启动加速试检 | `./station/start-18847.sh`，同一局域网的浏览器打开 `http://192.168.3.166:18847/?timing=1` |
 | 核对试检与相机 | `./station/start-18847.sh check` |
 | 结束加速试检 | `./station/start-18847.sh stop` |
 
