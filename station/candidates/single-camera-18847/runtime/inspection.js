@@ -453,7 +453,7 @@
     if (!inScope) {
       item.anchor=null;
       item.pendingPoint=null;
-      el('zoom-links').hidden=true;
+      el('zoom-links').toggleAttribute('hidden',true);
       return;
     }
     const point = meta?.seq===picture.seq && meta.side===side ? meta.points.find(p=>p.id===hole) : null;
@@ -483,7 +483,7 @@
       item.pendingPoint=null;
     }
     const visible=item.loaded && item.anchor && drawZoomConnection(item,item.anchor,now-item.anchor.verifiedAt>350);
-    el('zoom-links').hidden=!visible;
+    el('zoom-links').toggleAttribute('hidden',!visible);
   }
 
   function disposeReviewImages(item) {
@@ -546,7 +546,7 @@
         rail.replaceChildren();
         reviewNode = null;
       }
-      el('zoom-links').hidden = true;
+      el('zoom-links').toggleAttribute('hidden',true);
       pinned = zoomSubject = '';
       return;
     }
