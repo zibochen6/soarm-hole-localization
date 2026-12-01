@@ -213,7 +213,8 @@
     const missing = remaining.filter(h=>state(h)==='missing');
     const unclear = remaining.filter(h=>needsReview(h) && (pilot || w.approved.includes(h)));
     const guidance = activeGuidance(frameSide);
-    const hole = (missing.includes(zoomSubject) ? zoomSubject : nearest(missing)) || guidance?.hole || (remaining.includes(zoomSubject) ? zoomSubject : nearest(unclear));
+    const hole = (missing.includes(zoomSubject) ? zoomSubject : nearest(missing)) ||
+      (remaining.includes(zoomSubject) ? zoomSubject : '') || guidance?.hole || nearest(unclear);
     if (hole) {
       const absent = state(hole)==='missing';
       const title = hole+' '+(absent ? (pilot ? tr('可能缺螺丝','may be missing a screw') : tr('缺螺丝','is missing a screw')) : tr('看不清','needs a clearer view'));
@@ -401,8 +402,9 @@
   let zoomScale = scaleOptions.includes(preference('scale')) ? Number(preference('scale')) : 1;
   const bubbles = new Map();
   const zoomSamples = new Map();
-  const ZOOM_HOLD_MS = 1000, ZOOM_SETTLE_MS = 120, ZOOM_MOVEMENT_PX = 4;
-  let zoomSide = '', zoomOrder = [], zoomHoldTimer;
+  const ZOOM_EVIDENCE_MS = 4200, ZOOM_SETTLE_MS = 120, ZOOM_MOVEMENT_PX = 4;
+  const ZOOM_DROPOUT_MS = 240;
+  let zoomOrder = [], zoomHoldTimer, previewMoved = false;
   const wideLayout = matchMedia('(min-width: 1001px)');
   let linkGeometry = null, linkLayout = '';
   function zoomChoice(mode, save) {
@@ -432,8 +434,8 @@
     confirm.type = 'button'; confirm.className = 'confirm-installed';
     confirm.onclick = () => {
       const item=bubbles.get(id);
-      if (item?.fig===fig && item.displayed && fig.dataset.tracking==='live' && canConfirm(id))
-        action('confirm_installed',id,item.displayed);
+      const proof=item?.fig===fig ? zoomProof(id,item,performance.now()) : null;
+      if (proof && canConfirm(id)) action('confirm_installed',id,proof);
     };
     image.append(lens,note);
     caption.append(index,label);
@@ -480,10 +482,28 @@
     item.fig.remove(); item.pin.remove(); item.link.remove(); bubbles.delete(id);
   }
   function zoomVerdict(id) {
-    return state(id)==='missing' ? 'missing' : needsReview(id) || activeGuidance(promptSide)?.hole===id ? 'unclear' : '';
+    const status = state(id);
+    if (status==='installed') return '';
+    const bubble = bubbles.get(id);
+    const guide = activeGuidance(sheet.workflow.active_side);
+    const keepReview = bubble && (bubble.fromReview || guide) && zoomProof(id,bubble,performance.now());
+    return status==='missing' ? 'missing' :
+      (needsReview(id) || guide?.hole===id || keepReview) ? 'unclear' : '';
+  }
+  function zoomProof(id, item, now) {
+    const w = sheet?.workflow, proof = item.displayed;
+    if (!proof || zoomContext(w)!==zoomPiece || !cameraStream || cameraStream!==w.stream
+        || proof.review!==sheet.review_versions?.[id] || now-item.lastLiveAt>=ZOOM_EVIDENCE_MS) return null;
+    return {hole_version:sheet.hole_versions?.[id],evidence:proof.evidence};
+  }
+  function zoomContext(w) {
+    return sheet?.piece && w?.phase==='inspecting' && w.active_side && w.active_from!=null && !w.recording_paused
+      ? [w.mode,sheet.piece.id,w.stream,w.active_side,w.active_from].join('/') : '';
   }
   function stableZoomPoints(candidates, seq, now) {
-    for (const id of zoomSamples.keys()) if (!candidates.has(id)) zoomSamples.delete(id);
+    for (const [id,sample] of zoomSamples) {
+      if (now-sample.lastSeen>ZOOM_DROPOUT_MS) zoomSamples.delete(id);
+    }
     const live = new Map();
     for (const [id,p] of candidates) {
       let sample = zoomSamples.get(id);
@@ -496,6 +516,7 @@
         sample.ready=sample.ready || now-sample.since>=ZOOM_SETTLE_MS;
       }
       sample.point=p;
+      sample.lastSeen=now;
       if (sample.ready) live.set(id,p);
     }
     return live;
@@ -507,31 +528,31 @@
       && previousImage && cameraFrame.stream === w?.stream && w.phase === 'inspecting' && !w.recording_paused
       && !(w.mode==='binary_pilot' && !w.classifier_ready)
       && sheet.piece && now-lastVideoAt < CAMERA_TIMEOUT_MS;
-    const piece = viewing ? w.mode+'/'+sheet.piece.id+'/'+cameraFrame.stream : '';
     const exact = viewing ? exactDetection(cameraFrame) : null;
     const pairedSide = viewing && meta?.seq===cameraFrame.seq ? meta.side : null;
-    const side = [exact?.side,pairedSide,w?.active_side].find(s=>s==='L'||s==='R');
-    const changedSide = [side,w?.active_side].some(s=>(s==='L'||s==='R') && s!==zoomSide);
-    if (piece!==zoomPiece || (piece && changedSide)) {
-      pinned=''; zoomPiece=piece; zoomSide=piece ? side : ''; zoomPage=0; zoomOrder=[];
+    const flipped = ['L','R'].includes(exact?.side) && exact.side!==w?.active_side;
+    const changedStream = cameraFrame && w?.stream && cameraFrame.stream!==w.stream;
+    const piece = flipped || changedStream ? '' : zoomContext(w);
+    if (piece!==zoomPiece) {
+      pinned=''; zoomPiece=piece; zoomPage=0; zoomOrder=[];
       zoomSamples.clear();
       for (const [id,item] of bubbles) removeZoomBubble(id,item);
     }
-    const active = viewing && (pairedSide==='L' || pairedSide==='R') && w.active_side===pairedSide
-      && side===pairedSide && exact?.side!=='U' && Number(cameraFrame.arrival)>=w.active_from;
+    const active = viewing && piece && pairedSide===w.active_side && exact?.side===pairedSide
+      && Number(cameraFrame.arrival)>=w.active_from;
     const candidates = new Map();
     if (active) for (const p of meta.points) {
       const ref = references.get(p.id);
       if (p.id[0]!==pairedSide || !ref || ref.anchorAge==null || now-ref.at+ref.anchorAge>450
           || !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x<0 || p.y<0
-          || p.x>=meta.width || p.y>=meta.height || !zoomVerdict(p.id)) continue;
+          || p.x>=meta.width || p.y>=meta.height || !zoomVerdict(p.id)
+          || !exact.points.some(q=>q.id===p.id && Math.hypot(q.x-p.x,q.y-p.y)<=1.51)) continue;
       candidates.set(p.id,p);
     }
     const live = stableZoomPoints(candidates,cameraFrame?.seq,now);
     const priorities = [...live.keys()].sort((a,b)=>
       Number(zoomVerdict(b)==='missing')-Number(zoomVerdict(a)==='missing') || a.localeCompare(b));
-    const keepSlot = id => live.has(id) || (bubbles.has(id) && zoomVerdict(id)
-      && (zoomMode==='all' || !priorities.length || now-bubbles.get(id).lastLiveAt<ZOOM_HOLD_MS));
+    const keepSlot = id => live.has(id) || (bubbles.has(id) && Boolean(zoomVerdict(id)));
     zoomOrder = zoomOrder.filter(keepSlot);
     for (const id of priorities) if (!zoomOrder.includes(id)) zoomOrder.push(id);
     const pageSize = wideLayout.matches ? 4 : 2;
@@ -539,13 +560,13 @@
     zoomPage = Math.max(0, Math.min(zoomPage,pageCount-1));
     const page = zoomOrder.slice(zoomPage*pageSize,(zoomPage+1)*pageSize);
     const first = priorities[0];
-    const pinnedLive = live.has(pinned);
-    const higherPriority = pinnedLive && zoomVerdict(pinned)!=='missing' && first && zoomVerdict(first)==='missing';
-    const missing = active ? sheet.catalog[pairedSide].filter(h=>state(h)==='missing') : [];
-    const specific = (missing.includes(pinned) && keepSlot(pinned) ? pinned : missing.find(keepSlot) || missing[0])
-      || (active ? activeGuidance(pairedSide)?.hole : '');
-    const chosen = zoomMode==='all' ? page[0] : specific ? (keepSlot(specific) ? specific : '')
-      : pinned && keepSlot(pinned) && !higherPriority ? pinned : first;
+    const guided = active && activeGuidance(pairedSide)?.hole;
+    const pinnedBubble = bubbles.get(pinned);
+    const keepPinned = pinned && keepSlot(pinned) && (live.has(pinned) || !first ||
+      (pinnedBubble && zoomProof(pinned,pinnedBubble,now)));
+    const chosen = zoomMode==='all' ? page[0]
+      : keepPinned ? pinned
+      : first && zoomVerdict(first)==='missing' ? first : (guided && live.has(guided) ? guided : first);
     pinned=chosen || '';
     const shown = zoomMode==='all' ? page : chosen ? [chosen] : [];
     el('zoom-pages').hidden = zoomMode!=='all' || pageCount<2;
@@ -571,14 +592,20 @@
       if (rail.children[i]!==fig) rail.insertBefore(fig,rail.children[i] || null);
       if (fig.dataset.state!==verdict) fig.dataset.state=verdict;
       if (pin.dataset.state!==verdict) pin.dataset.state=link.dataset.state=verdict;
-      const held = !p && !!fig.dataset.frame && now-bubble.lastLiveAt<ZOOM_HOLD_MS;
+      if (bubble.displayed && (previewMoved || bubble.displayed.review!==sheet.review_versions?.[id])) {
+        bubble.displayed=null;
+        delete fig.dataset.frame;
+        g.clearRect(0,0,lens.width,lens.height);
+        bubble.image=null;
+      }
+      const held = !p && Boolean(fig.dataset.frame);
       const tracking = p ? 'live' : held ? 'held' : 'waiting';
       if (fig.dataset.tracking!==tracking) fig.dataset.tracking=tracking;
       note.hidden=Boolean(p);
       pin.hidden=!p;
       const number = String(i+1);
       if (index.textContent!==number) index.textContent=pin.textContent=number;
-      const title=p && zoomMode==='all' ? id+' · '+(verdict==='missing' && w.mode==='binary_pilot' ? tr('可能缺螺丝','Possible missing screw') : statusLabel(verdict)) : id;
+      const title=zoomMode==='all' ? id+' · '+(verdict==='missing' && w.mode==='binary_pilot' ? tr('可能缺螺丝','Possible missing screw') : statusLabel(verdict)) : id;
       if (label.textContent!==title) label.textContent=title;
       const confirmText = tr('确认已安装','Confirm installed');
       if (confirm.textContent!==confirmText) {
@@ -586,20 +613,14 @@
         confirm.setAttribute('aria-label',confirmText+' · '+id);
       }
       confirm.hidden = !canConfirm(id);
-      const paired = p && exact?.side===pairedSide && exact.points.some(q=>q.id===id && Math.hypot(q.x-p.x,q.y-p.y)<=1.51);
-      confirm.disabled = busy || !paired;
       if (!p) {
-        bubble.displayed=null;
         link.removeAttribute('d');
-        const message = held ? tr('定位中 · 上一帧','Locating · Previous frame') :
-          tr('等待孔位重新入镜','Waiting for the hole to return');
+        const proof = zoomProof(id,bubble,now);
+        confirm.disabled = busy || !proof;
+        const message = proof ? tr('上一张已核对的画面','Last verified frame')
+          : tr('请重新对准孔口','Point the hole toward the camera again');
         if (note.textContent!==message) note.textContent=message;
-        if (held) expires=Math.min(expires,bubble.lastLiveAt+ZOOM_HOLD_MS);
-        else if (fig.dataset.frame) {
-          g.clearRect(0,0,lens.width,lens.height);
-          delete fig.dataset.frame;
-          bubble.image=null;
-        }
+        if (proof) expires=Math.min(expires,bubble.lastLiveAt+ZOOM_EVIDENCE_MS);
         return;
       }
       if (bubble.pinX!==p.x || bubble.pinY!==p.y || bubble.metaWidth!==meta.width || bubble.metaHeight!==meta.height) {
@@ -623,8 +644,11 @@
         Object.assign(bubble,{image:previousImage,x,y,verdict,scale:zoomScale});
       }
       const cw=48/zoomScale,ch=32/zoomScale;
-      bubble.displayed=paired && {hole_version:sheet.hole_versions?.[id],evidence:{kind:'frame',
+      bubble.fromReview = needsReview(id);
+      bubble.displayed={review:sheet.review_versions?.[id],evidence:{kind:'frame',
         stream:cameraFrame.stream,frame:Number(fig.dataset.frame),crop:[p.x+.5-cw/2,p.y+.5-ch/2,cw,ch]}};
+      confirm.disabled = busy || !zoomProof(id,bubble,now);
+      if (!confirm.disabled) expires=Math.min(expires,bubble.lastLiveAt+ZOOM_EVIDENCE_MS);
     });
     if (Number.isFinite(expires)) zoomHoldTimer=setTimeout(renderZoom,Math.max(1,expires-performance.now()));
     drawZoomConnections(shownLive);
@@ -652,16 +676,47 @@
     renderZoom();
   };
   zoomChoice(zoomMode,false);
-  if (!recording && typeof waitForDetection==='function') {
-    const waitForPair=waitForDetection;
-    waitForDetection=function(frame) {
-      // An overdue image can be displayed immediately. The preview checks
-      // tracked patches on that image and still accepts its exact points later.
-      if (picture?.stream===frame.stream && references.size && performance.now()-lastVideoAt>=40) return;
-      return waitForPair(frame);
+  const originalPaint = paint;
+  // Keep the matched picture and overlay together through an isolated dropout on a still scene.
+  if (!recording && typeof showPreview==='function') {
+    const drawPreview=showPreview;
+    const probe=document.createElement('canvas');
+    probe.width=48; probe.height=84;
+    const pixels=probe.getContext('2d',{willReadFrequently:true});
+    function smallImage(image) {
+      pixels.drawImage(image,0,0,probe.width,probe.height);
+      return pixels.getImageData(0,0,probe.width,probe.height).data;
+    }
+    let dropoutScene;
+    showPreview=function(image,frame) {
+      const result=exactDetection(frame), side=meta?.side;
+      const count=meta?.points?.length || 0, resultCount=result?.points?.length || 0;
+      const reducedOverlay = count && ['L','R'].includes(side) && resultCount<count*.8;
+      const context = zoomContext(sheet?.workflow);
+      const heldProof = context && !resultCount && [...bubbles.values()].some(item=>item.displayed);
+      if (previousImage && picture?.stream===frame.stream && (reducedOverlay || heldProof)
+          && (!result || result.side===side || result.side==='U')) {
+        if (dropoutScene?.context!==context) dropoutScene={context,pixels:smallImage(previousImage)};
+        const before=dropoutScene.pixels, after=smallImage(image);
+        let change=0, moved=0;
+        for (let i=0;i<before.length;i+=4) {
+          const d=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
+          change+=d;
+          if (d>54) moved++;
+        }
+        const still = change<before.length*3 && moved<before.length*.0125;
+        if (still && reducedOverlay && performance.now()-lastVideoAt<180) {
+          image.close();
+          return;
+        }
+        previewMoved = !still;
+      } else {
+        dropoutScene=undefined;
+      }
+      try { drawPreview(image,frame); }
+      finally { previewMoved=false; }
     };
   }
-  const originalPaint = paint;
   function inspectionMarkerColor(hole, liveHoles, side) {
     if (hole[0]!==side) return '#b9c5c4';
     const status = state(hole);
@@ -681,17 +736,25 @@
     const card = bubbles.get(focused);
     const sample=currentLiveSample();
     renderLiveFeedback(sample);
+    const w=sheet?.workflow;
+    // The preview renderer has already checked retained markers on this image.
+    // A brief pairing gap can preserve their colors, while turn/pass still uses currentFrameSide().
+    const trackedSide = zoomContext(w) && cameraStream===w.stream && picture?.seq===meta?.seq
+      && picture?.stream===w.stream && Number(picture.arrival)>=w.active_from
+      && meta?.side===w.active_side && (!exactDetection(picture) || exactDetection(picture).side==='U')
+      ? w.active_side : null;
+    const markerSide = side || trackedSide;
     const timing = window.soarmFieldTiming;
     if (timing) {
       const stable = {};
       originalPaint(h=>{
-        const color = inspectionMarkerColor(h,sample?.holes,side);
-        if (color==='#98e9ab' || color==='#ff9c8c') stable[h]=state(h);
+        const color = inspectionMarkerColor(h,sample?.holes,markerSide);
+        if (side && (color==='#98e9ab' || color==='#ff9c8c')) stable[h]=state(h);
         return color;
       },card && card.fig.dataset.tracking!=='live' ? '' : focused);
       timing.draw(sheet,side,typeof picture==='undefined' ? null : picture,counts,stable);
     } else {
-      originalPaint(h=>inspectionMarkerColor(h,sample?.holes,side),card && card.fig.dataset.tracking!=='live' ? '' : focused);
+      originalPaint(h=>inspectionMarkerColor(h,sample?.holes,markerSide),card && card.fig.dataset.tracking!=='live' ? '' : focused);
     }
     if (entryInView() && pollDue-performance.now()>150) schedulePoll(150);
   };

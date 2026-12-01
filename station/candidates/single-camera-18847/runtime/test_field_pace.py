@@ -1,8 +1,9 @@
 import tempfile
 from unittest import TestCase
 from unittest.mock import patch
+import cv2
 import numpy as np
-from continuous_inspection import ALL, ContinuousProgress
+from continuous_inspection import ALL, Conflict, ContinuousProgress
 
 class FieldPace(TestCase):
     def test_guidance_is_owned_fresh_and_referenced_to_its_actual_frame(self):
@@ -43,3 +44,30 @@ class FieldPace(TestCase):
             self.assertEqual(store.stable_commits['L21']['photo'],store.machine['L21']['photo'])
             store.interrupt('new')
             self.assertNotEqual(store.timing_owner,(store.owner,store.epoch))
+
+    def test_held_preview_uses_exact_crop_and_expires(self):
+        with tempfile.TemporaryDirectory() as folder, patch('time.monotonic',return_value=10.) as clock:
+            store = ContinuousProgress(folder,binary_pilot=True)
+            self.addCleanup(store.db.close)
+            store.configure(dict.fromkeys(ALL,'model'),True)
+            store.interrupt('cam')
+            self.assertTrue(store.arrived('cam',1,10.,'L',False))
+            image = np.random.default_rng(22).integers(0,256,(160,120,3),dtype=np.uint8)
+            jpeg = cv2.imencode('.jpg',image)[1]
+            meta = dict(side='L',stream='cam',seq=1,keyframe=1,width=120,height=160,
+                        points=[dict(id=h,x=59.5,y=79.5) for h in ('L17','L19')])
+            store.cache_preview(meta,jpeg.tobytes(),10.,{1:10.})
+            def confirm(hole):
+                return store.change(dict(action='confirm_installed',piece=1,mode='binary_pilot',
+                    revision=store.state['revision'],hole=hole,hole_version=store.hole_version(hole),
+                    evidence=dict(kind='frame',stream='cam',frame=1,crop=[36,64,48,32])))
+            clock.return_value = 14.
+            store.arrived('cam',2,14.,'L',False)
+            proof = confirm('L17')['manual']['L17']
+            self.assertEqual(proof['frame'],1)
+            crop = np.frombuffer(store.evidence(1,'L17',proof['photo']), dtype=np.uint8)
+            np.testing.assert_array_equal(cv2.imdecode(crop,1),cv2.imdecode(jpeg,1)[64:96,36:84])
+            clock.return_value = 15.1
+            with self.assertRaises(Conflict):
+                confirm('L19')
+            self.assertNotIn('L19',store.manual)

@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS inspection_upgrades (name TEXT PRIMARY KEY);
 CREATE INDEX IF NOT EXISTS machine_by_piece ON machine_evidence(piece,hole,id);
 """
 ALL = frozenset(CATALOG['L'] + CATALOG['R'])
+PREVIEW_EVIDENCE_SECONDS = 5
 
 
 class ContinuousProgress(Progress):
@@ -82,7 +83,7 @@ class ContinuousProgress(Progress):
         self.stable_commits = {}
         self.votes = {}
         self.last_classified = {}
-        self.preview_frames = deque(maxlen=48)
+        self.preview_frames = deque(maxlen=120)
         self.recording_paused = threading.Event()
         self.db.execute('PRAGMA busy_timeout=300')
         self._migrate_conflicts()
@@ -650,7 +651,7 @@ class ContinuousProgress(Progress):
                 if at is not None and at >= self.owner_since and origin <= frame and 0 <= stamp-at <= .45:
                     points[point['id']] = (point['x']+.5, point['y']+.5)
             if points:
-                while self.preview_frames and stamp-self.preview_frames[0][3] > 2:
+                while self.preview_frames and stamp-self.preview_frames[0][3] > PREVIEW_EVIDENCE_SECONDS:
                     self.preview_frames.popleft()
                 self.preview_frames.append((frame,stream,token,stamp,meta['width'],meta['height'],points,jpeg))
 
@@ -668,7 +669,7 @@ class ContinuousProgress(Progress):
             center = points.get(hole)
             if (token != (self.owner,self.epoch) or self.owner != piece or stream != self.stream
                     or not hole.startswith(self.side or '-') or not center or stamp < self.owner_since
-                    or not 0 <= time.monotonic()-stamp <= 2 or math.dist((x+width/2,y+height/2),center)>1.51):
+                    or not 0 <= time.monotonic()-stamp <= PREVIEW_EVIDENCE_SECONDS or math.dist((x+width/2,y+height/2),center)>1.51):
                 break
             image = cv2.imdecode(np.frombuffer(jpeg,np.uint8),cv2.IMREAD_COLOR)
             if image is None:

@@ -12,9 +12,7 @@ import numpy as np
 
 from binary_trial import BinaryTrial
 from evaluate_trial import live
-from inspection_pace import neighbor_points, stationary_holes
 from presence_pixels import extract
-from split_locator import stationary_centers
 from v8_presence import Approved, TARGETS, ELIGIBLE
 from station_qualification import qualified
 
@@ -35,15 +33,11 @@ class PresenceLive(live.Live):
         self.trial_entry_job = self.trial_entry_sample = None
         self.debug_request = -1e6
         self.debug_data = None
-        self.binary_sample = None
-        self.full_sample = None
-        self.entry_exposures = ()
-        self.entry_sampler = None
         self.trial_model = self.trial_data = None
         self.trial_error = ''
         self.binary_pilot = False
         self.binary_versions = {}
-        self.binary_health = dict(batches=0, accepted=0, full_batches=0, fast_batches=0, classified_holes=0)
+        self.binary_health = dict(batches=0, accepted=0, full_batches=0, fast_batches=0, source='full')
 
     def start_binary_pilot(self):
         self.trial_model = BinaryTrial(ROOT / 'binary-candidate')
@@ -84,7 +78,7 @@ class PresenceLive(live.Live):
     def trial_live_frame(self):
         with self.changed:
             now=monotonic()
-            samples = sorted((s for s in (self.trial_entry_sample,self.binary_sample) if s),
+            samples = sorted((s for s in (self.trial_entry_sample,self.debug_data) if s),
                              key=lambda s:s['stamp'],reverse=True)
             for sample in samples:
                 stream,side,stamp,token = (sample[k] for k in ('stream','side','stamp','token'))
@@ -101,37 +95,23 @@ class PresenceLive(live.Live):
             return None
 
     def classify_binary(self, job):
-        stream, generation, seq, stamp, image, _, side, points, token, fast = job
+        stream, generation, seq, stamp, image, _, side, points, token = job
         try:
             if self.trial_model is None:
                 self.trial_model = BinaryTrial(ROOT / 'binary-candidate')
             started = monotonic()
-            diagnostic = fast is None and started-max(self.trial_request, self.debug_request) < 4
-            targets = None
-            if self.binary_pilot and not diagnostic:
-                targets = self.progress.classification_targets(token, stream, side, stamp)
-                if fast is not None:
-                    targets &= fast[1]
-            holes, patches = {}, {}
-            if targets is None or targets:
-                gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                holes, patches = self.trial_model.predict(image, gray, points, side, targets)
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+            holes, patches = self.trial_model.predict(image, gray, points, side)
             inference_ms = round((monotonic() - started) * 1000)
             preview = None
-            if fast is None and monotonic() - self.trial_request < 4:
+            if monotonic() - self.trial_request < 4:
                 preview = self.trial_model.preview(image, side, holes)
             with self.changed:
                 if stream != self.stream_id or generation != self.generation:
                     return
                 self.trial_error = ''
-                sample = dict(stream=stream, generation=generation, seq=str(seq), stamp=stamp,
-                              side=side, token=token, holes=holes)
-                self.binary_sample = sample
-                if fast is None:
-                    self.full_sample = ((stream,generation,token,seq),
-                                        {h for h,r in holes.items() if not r['review']})
-                if diagnostic or not self.binary_pilot:
-                    self.debug_data = sample
+                self.debug_data = dict(stream=stream, generation=generation, seq=str(seq), stamp=stamp,
+                                       side=side, token=token, holes=holes)
                 if preview is not None:
                     self.trial_data = dict(preview, stream=stream, generation=generation, seq=str(seq), stamp=stamp)
                 accepted = False
@@ -139,17 +119,14 @@ class PresenceLive(live.Live):
                 if self.binary_pilot:
                     self.progress.configure(self.binary_versions, True)
                     if token and side in ('L','R') and 0 <= age <= 2:
-                        sampled = fast[0] if fast is not None else None
                         accepted = self.progress.record(token, stream, int(seq), stamp, side,
-                                                        self.trial_model.observations(holes, patches), holes, sampled)
+                                                        self.trial_model.observations(holes, patches), holes)
                 self.binary_health = dict(model=self.trial_model.version, seq=str(seq), side=side,
                                           holes=len(patches), age_ms=round(age*1000), inference_ms=inference_ms,
                                           batches=self.binary_health['batches'] + bool(patches),
                                           accepted=self.binary_health['accepted'] + bool(accepted and patches),
-                                          source='full' if fast is None else 'stationary',
-                                          full_batches=self.binary_health['full_batches'] + (fast is None),
-                                          fast_batches=self.binary_health['fast_batches'] + (fast is not None),
-                                          classified_holes=self.binary_health['classified_holes'] + len(patches))
+                                          source='full', full_batches=self.binary_health['full_batches'] + 1,
+                                          fast_batches=0)
         except (OSError, ValueError, KeyError, TypeError, cv2.error, sqlite3.Error) as error:
             with self.changed:
                 self.trial_data = None
@@ -208,166 +185,50 @@ class PresenceLive(live.Live):
                 reason='等待新的同帧孔口',
             )
 
-    def paired_stamp(self, generation, seq):
-        # Called under changed. /original and /video can arrive in either order.
-        if seq not in self.stamps:
-            self.changed.wait_for(lambda: generation != self.generation or seq in self.stamps
-                                  or (self.packet and self.packet[1] > seq), timeout=.12)
-        return self.stamps.get(seq) if generation == self.generation else None
-
-    def sample_entry(self, owner, first_seq, first_stamp, exposures):
-        stream, generation, token = owner
-        last = first_seq
-        try:
-            for offset in (.27, .54):
-                if self.stop.wait(max(0, first_stamp + offset - monotonic())):
-                    return
-                with self.changed:
-                    if generation != self.generation or stream != self.stream_id:
-                        return
-                seq, native = self.camera_source()
-                with self.changed:
-                    stamp = self.paired_stamp(generation, seq)
-                    if stamp is None or self.progress.token(stream, stamp) != token:
-                        return
-                    if seq > last and stamp > first_stamp:
-                        exposures.append((seq, stamp, native))
-                        last = seq
-        except live.ERRORS as error:
-            print('entry capture', str(error)[:140], flush=True)
-
-    def stationary_selection(self, reference, quick, seq, stamp, gray, owner, targets):
-        pool = targets & {p['id'] for p in reference.output['points']}
-        full = self.full_sample
-        if full and full[0] == (*owner, reference.seq):
-            pool &= full[1]
-        if not pool:
-            return None
-        matched = pool & stationary_holes(reference, quick, seq, stamp, gray, stationary_centers)
-        # Preselect using the independent full frame. Every selected but invisible
-        # hole consumes an abstention whenever this sample is used.
-        return (pool, matched) if matched else None
-
-    def classify_entry_exposures(self, job, entry):
-        reference, exposures = entry
-        stream, generation, _, _, _, _, side, _, token, _ = job
-        owner = (stream, generation, token)
-        for seq, stamp, native in exposures:
-            with self.changed:
-                if (self.generation != generation or self.stream_id != stream or monotonic()-stamp > 2
-                        or not self.full_sample or self.full_sample[0] != (*owner, reference.seq)):
-                    return
-                quick = next((a for a in reversed(self.anchors) if a.seq <= seq), None)
-            targets = self.progress.classification_targets(token, stream, side, stamp)
-            gray = cv2.cvtColor(cv2.resize(native, live.SIZE, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-            selection = self.stationary_selection(reference, quick, seq, stamp, gray, owner, targets)
-            if selection:
-                points = neighbor_points(reference.output['points'], quick.output['points'])
-                self.classify_binary((stream, generation, seq, stamp, native, gray, side, points, token, selection))
-
     def refine(self):
         # Share one full-resolution V8 pass. The reference/continuity path stays on the locator thread.
         continuity = live.BoardContinuity(self.model.groups)
         previous_generation = None
-        reference = reference_owner = previous_capture = None
-        last_capture = float('-inf')
-        active_targets = False
-        entry_generation, entry_started = None, 0.
         while not self.stop.is_set():
             with self.changed:
                 self.changed.wait_for(
-                    lambda: self.pending is not None or self.trial_entry_refine or self.stop.is_set(),
-                    timeout=.08 if active_targets else .2
+                    lambda: self.pending is not None or self.trial_entry_refine or self.stop.is_set(), timeout=0.2
                 )
                 if self.stop.is_set():
                     return
                 now = monotonic()
-                if self.binary_pilot and self.progress.phase in ('waiting','trial_ready'):
-                    if self.packet is None:
-                        self.changed.wait(timeout=.08)
-                        continue
-                    if entry_generation != self.generation:
-                        entry_generation, entry_started = self.generation, now
-                    if now-entry_started < .45 and not self.trial_entry_refine:
-                        # Let the quick pass establish ownership before spending a full
-                        # localization on a frame the ledger cannot accept. If it cannot
-                        # acquire this view on its own, full localization still follows.
-                        self.changed.wait(timeout=.05)
-                        continue
                 if self.pending is None:
                     if not self.trial_entry_refine and not (
                         (self.progress is not None or now - max(self.presence_request,self.trial_request,self.debug_request) < 3)
                         and (self.binary_pilot or self.presence_active or now-max(self.trial_request,self.debug_request) < 4)
-                        and now - last_capture >= (.30 if active_targets else .6)
+                        and now - self.last_ref >= 0.6
                         and self.awake()
                     ):
                         continue
                     generation = self.generation
                 else:
                     generation = self.pending[0] if isinstance(self.pending, tuple) else self.pending
-                force_full = self.trial_entry_refine
                 self.pending = None
                 self.trial_entry_refine = False
                 self.refining = True
-                start = last_capture = now
+                start = self.last_ref = now
             try:
                 seq, native = self.camera_source()
                 with self.changed:
-                    exact_stamp = self.paired_stamp(generation, seq) if self.binary_pilot else self.stamps.get(seq)
                     if generation != self.generation:
                         continue
+                    stamp = self.stamps.get(seq, start)
                     stream = self.stream_id
-                    if previous_capture == (generation, seq):
-                        continue
-                    previous_capture = (generation, seq)
-                    stamp = exact_stamp if exact_stamp is not None else start
-                    quick = next((a for a in reversed(self.anchors) if a.seq <= seq), None)
                 gray = cv2.cvtColor(
                     cv2.resize(native, live.SIZE, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY
                 )
-                token = self.progress.token(stream, stamp) if self.progress and (exact_stamp is not None or not self.binary_pilot) else None
-                if (self.binary_pilot and token is None and self.progress.token(stream, monotonic())
-                        and now-max(self.trial_request, self.debug_request, self.presence_request) >= 4):
-                    # Entry can be recognized between two native exposures. The
-                    # just-fetched frame predates the new owner and cannot vote.
-                    active_targets, last_capture = True, float('-inf')
-                    self.stop.wait(.035)
-                    continue
-                owner = (stream, generation, token)
-                side = quick.output['side'] if quick else 'U'
-                targets = self.progress.classification_targets(token, stream, side, stamp) if self.binary_pilot else set()
-                active_targets = bool(targets)
-                fast = None
-                diagnostic_due = (now-max(self.trial_request,self.debug_request) < 4
-                                  and now-self.last_ref >= 1.2)
-                if (targets and not force_full and reference is not None and reference_owner == owner
-                        and not diagnostic_due and now-self.presence_request >= 4):
-                    fast = self.stationary_selection(reference, quick, seq, stamp, gray, owner, targets)
-                    if fast and len(targets) <= 6 and targets != fast[1] and stamp-reference.stamp >= .9:
-                        # Give hard-to-locate remaining holes their normal full-frame cadence
-                        # even when an adjacent hole can still use stationary samples.
-                        fast = None
-                entry = []
-                if fast is None:
-                    if (targets and reference_owner != owner and now-self.presence_request >= 4
-                            and not (self.entry_sampler and self.entry_sampler.is_alive())):
-                        # Capture at most two actual exposures during the first expensive
-                        # localization for this owner. The classifier processes them in order.
-                        self.entry_sampler = threading.Thread(target=self.sample_entry,
-                            args=(owner, seq, stamp, entry), name='soarm-entry-exposures', daemon=True)
-                        self.entry_sampler.start()
-                    self.last_ref = start
-                    points = self.model.capture_full(native)
-                    reference = live.Observation(seq,stamp,gray,points)
-                    reference_owner = owner
-                else:
-                    points = dict(side=side,points=neighbor_points(reference.output['points'],quick.output['points']))
+                token = self.progress.token(stream, stamp) if self.progress else None
+                points = self.model.capture_full(native)
                 with self.changed:
                     if generation != self.generation:
                         continue
                     if (self.binary_pilot or (self.progress and self.presence_active)
                             or monotonic()-max(self.presence_request,self.trial_request,self.debug_request) < 4):
-                        self.entry_exposures = (reference, tuple(entry)) if entry else ()
                         self.presence_job = (
                             stream,
                             generation,
@@ -378,12 +239,8 @@ class PresenceLive(live.Live):
                             points['side'],
                             [dict(p) for p in points['points']],
                             token,
-                            fast,
                         )
                         self.changed.notify_all()
-                if fast is not None:
-                    # The display and the next fast exposure always retain the independent full anchor.
-                    continue
                 if generation != previous_generation:
                     continuity.previous = None
                     previous_generation = generation
@@ -412,7 +269,6 @@ class PresenceLive(live.Live):
                     return
                 job = self.presence_job
                 self.presence_job = None
-                entry, self.entry_exposures = self.entry_exposures, ()
                 entry_job, self.trial_entry_job = self.trial_entry_job, None
             try:
                 if self.binary_pilot:
@@ -423,8 +279,6 @@ class PresenceLive(live.Live):
                             print('trial entry preview', str(error)[:150], flush=True)
                     if job:
                         self.classify_binary(job)
-                        if entry:
-                            self.classify_entry_exposures(job, entry)
                     if monotonic() - self.presence_request >= 4:
                         continue
                 self.approved.reload()
@@ -434,7 +288,7 @@ class PresenceLive(live.Live):
                     self.progress.configure(versions, qualified(self.approved.root, versions))
                 if not job:
                     continue
-                stream, generation, seq, stamp, image, gray, side, points, token, _ = job
+                stream, generation, seq, stamp, image, gray, side, points, token = job
                 h, w = image.shape[:2]
                 native_gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
                 rows = []
