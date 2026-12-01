@@ -61,7 +61,8 @@
   button.hidden=false;
   button.onclick=()=>{
     const visits=Object.keys(sessionStorage).filter(k=>k.startsWith(prefix)).map(k=>JSON.parse(sessionStorage[k]));
-    const blob=new Blob([JSON.stringify({origin:location.origin,exported:new Date().toISOString(),visits},null,2)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({origin:location.origin,exported:new Date().toISOString(),
+      preview_draws:typeof previewDraws==='undefined'?[]:previewDraws,visits},null,2)],{type:'application/json'});
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='soarm-screen-timing.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };

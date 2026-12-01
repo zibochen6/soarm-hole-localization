@@ -8,20 +8,21 @@ from pathlib import Path
 from field_trial import read_csv, save_csv
 
 FOCUS=('L21','R01','R02','R22','R23')
+FIXED_FOCUS=(*FOCUS,'R17','R26','L20','L26')
 SETTINGS=('A','B','C')
 FIELDS='case setting target truth specimen witnessed_by ever_green tail_s human_readable manual_center_correct auto_center_correct'.split()
 
-def prepare(path):
+def prepare(path, focus=FOCUS):
     if path.exists():raise FileExistsError(path)
     rows=[dict(case=f'{h}-{truth}-{i}',setting=k,target=h,truth=truth)
-          for h in FOCUS for truth in ('installed','missing') for i in (1,2,3) for k in SETTINGS]
+          for h in focus for truth in ('installed','missing') for i in (1,2,3) for k in SETTINGS]
     save_csv(path,FIELDS,rows)
 
-def compare(path):
+def compare(path, focus=FOCUS):
     rows=read_csv(path); cases=defaultdict(dict); effects=defaultdict(list); errors=defaultdict(list); causes=defaultdict(list)
-    expected={(f'{h}-{truth}-{i}',k,h,truth) for h in FOCUS for truth in ('installed','missing') for i in (1,2,3) for k in SETTINGS}
+    expected={(f'{h}-{truth}-{i}',k,h,truth) for h in focus for truth in ('installed','missing') for i in (1,2,3) for k in SETTINGS}
     if len(rows)!=len(expected) or {(r['case'],r['setting'],r['target'],r['truth']) for r in rows}!=expected:
-        raise ValueError('需要五个难孔、两种实物状态、三个独立摆位及同组 A/B/C 的完整清单')
+        raise ValueError('需要指定难孔、两种实物状态、三个独立摆位及同组 A/B/C 的完整清单')
     for r in rows:
         k=r['setting'];case=r['case']
         cases[case][k]=r['specimen'].strip()
@@ -47,11 +48,13 @@ def compare(path):
            for k in SETTINGS}
     # All observations must be collected before choosing; measured false greens eliminate only their own setting.
     fully_measured=complete and not any('未核对' in e or '缺少' in e for k in SETTINGS for e in errors[k])
-    choices=[k for k in SETTINGS if not errors[k] and len(effects[k])==15] if fully_measured else []
+    choices=[k for k in SETTINGS if not errors[k] and len(effects[k])==3*len(focus)] if fully_measured else []
     return dict(recommended=min(choices,key=lambda k:(stats[k]['tail_p90_s'],k)) if choices else None,
                 paired_specimens=complete,settings=stats)
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['prepare','compare']);p.add_argument('csv',type=Path)
+    p.add_argument('--fixed-view',action='store_true',help='包含 R17、R26、L20、L26 的固定拍摄位验收')
     a=p.parse_args()
-    if a.action=='prepare':prepare(a.csv)
-    else:print(json.dumps(compare(a.csv),indent=2,ensure_ascii=False))
+    focus=FIXED_FOCUS if a.fixed_view else FOCUS
+    if a.action=='prepare':prepare(a.csv,focus)
+    else:print(json.dumps(compare(a.csv,focus),indent=2,ensure_ascii=False))

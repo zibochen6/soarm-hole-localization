@@ -263,3 +263,16 @@ dialog::backdrop { background: #111c; }
   .station-header h1 { flex-direction: column; align-items: flex-start; gap: 1px; }
   .station-header h1 span { padding: 0; border: 0; color: var(--muted); font-size: 11px; }
 }
+
+/* One review owns a stable close-up and an overview from the same exposure. */
+.chip.unseen, .chip.seen, .chip.unclear, [data-state="unseen"].hole { color: var(--amber); }
+.zoom-bubble[data-tracking] { --ring: var(--amber); }
+.zoom-bubble[data-state="installed"] { --ring: var(--green); }
+.zoom-bubble[data-state="missing"] { --ring: var(--red); }
+.review-images { display:grid; grid-template-columns: minmax(34px, 1fr) minmax(0, 3fr); gap: 8px; align-items:center; }
+.review-images img { width: 100%; display:block; border: 1px solid var(--ring); border-radius: 4px; }
+.review-images img[hidden] { display:none; }
+.review-lens { aspect-ratio: 3/2; object-fit: contain; }
+.review-note { color: var(--ink); font-size: 12px; margin: 6px 0; }
+.review-controls { display:flex; flex-wrap:wrap; gap: 6px; margin-top:6px; }
+.review-controls button { min-height:38px; }

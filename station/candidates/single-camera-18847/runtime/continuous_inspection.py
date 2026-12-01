@@ -8,6 +8,8 @@ import sqlite3
 import threading
 import time
 
+from review_session import Review
+
 import cv2
 import numpy as np
 
@@ -83,6 +85,7 @@ class ContinuousProgress(Progress):
         self.stable_commits = {}
         self.votes = {}
         self.last_classified = {}
+        self.review = None
         self.preview_frames = deque(maxlen=120)
         self.recording_paused = threading.Event()
         self.db.execute('PRAGMA busy_timeout=300')
@@ -221,6 +224,8 @@ class ContinuousProgress(Progress):
 
     def _phase(self, phase):
         if self.phase != phase:
+            if phase not in ('inspecting','passed'):
+                self.review = None
             self.db.execute('UPDATE cycles SET phase=? WHERE piece=?', (phase,self.state['id']))
             self.db.execute('UPDATE pieces SET revision=revision+1 WHERE id=?', (self.state['id'],))
             self._event(self.state['id'],phase)
@@ -281,6 +286,7 @@ class ContinuousProgress(Progress):
 
     def interrupt(self, stream):
         with self.lock:
+            self.review = None
             self.pause_observations()
             self.stream = stream
             self.last_classified.clear()
@@ -440,6 +446,8 @@ class ContinuousProgress(Progress):
             if code and not self.serial:
                 self.db.execute('UPDATE cycles SET serial=? WHERE piece=?',(code,self.state['id']))
                 self.serial = code
+            if self.side != side:
+                self.review = None
             if self.owner is None or self.side != side:
                 self.epoch += 1
                 self.preview_frames.clear()
@@ -637,6 +645,63 @@ class ContinuousProgress(Progress):
         photo = self.manual.get(hole,{}).get('photo') or self._review_photo(hole) or 0
         return f"{photo}/{self.review_versions.get(hole,0)}"
 
+    def _review_scope(self):
+        if self.binary_pilot and self.state and self.phase in ('inspecting','passed'):
+            return self.state['id'], self.stream, self.side
+        return None
+
+    def _current_review(self):
+        scope = self._review_scope()
+        return self.review if self.review and self.review.scope == scope else None
+
+    def _review_queue(self):
+        decisions = self.effective()
+        holes = CATALOG.get(self.side, ())
+        missing = [h for h in holes if h not in self.manual and decisions.get(h, {}).get('state') == 'missing']
+        guide = self.guidance()
+        guided = [guide['hole']] if guide else []
+        unclear = [h for h in holes if h not in self.manual and decisions.get(h, {}).get('state') == 'unclear'
+                   and decisions[h].get('reason') not in ('', '正在收集更多清晰原帧', None)]
+        return list(dict.fromkeys(missing + guided + unclear))
+
+    def _review_summary(self):
+        task = self._current_review()
+        if task is None:
+            return None
+        installed = task.hole in self.manual or self.effective().get(task.hole, {}).get('state') == 'installed'
+        return dict(id=task.id, hole=task.hole, snapshot=task.image.id if task.image else None,
+                    frame=task.image.frame if task.image else None, installed=installed,
+                    next=any(h != task.hole for h in self._review_queue()))
+
+    def review_image(self, token, overview=False):
+        with self.lock:
+            task = self._current_review()
+            if task and task.image and token == task.image.id:
+                return task.image.overview if overview else task.image.crop
+            return None
+
+    def _change_review(self, data):
+        task = self._current_review()
+        if task is None or data.get('task') != task.id or self.phase != 'inspecting' or self.owner is None:
+            raise Conflict('此孔状态已更新，请核对后再确认。')
+        if data['action'] == 'retake_review':
+            task.image = task.probe = None
+        else:
+            candidates = [h for h in self._review_queue() if h != task.hole]
+            if candidates:
+                self.review = Review(task.scope, candidates[0])
+        return self.summary()
+
+    def _save_review(self, hole, version, evidence):
+        task = self._current_review()
+        if (self.owner is None or not task or not task.image or task.hole != hole or evidence.get('task') != task.id
+                or evidence.get('snapshot') != task.image.id or version != 'review/'+task.image.id
+                or not 0 <= time.monotonic()-self.last_seen <= .65):
+            raise Conflict('同帧图像已失效，请对准此孔重试。')
+        frame = task.image
+        return self.db.execute('INSERT INTO photos(piece,hole,stream,frame,jpeg) VALUES (?,?,?,?,?)',
+                               (self.owner,hole,self.stream,frame.frame,frame.crop)).lastrowid
+
     def cache_preview(self, meta, jpeg, stamp, origins):
         with self.lock:
             stream, side = meta['stream'], meta['side']
@@ -654,6 +719,15 @@ class ContinuousProgress(Progress):
                 while self.preview_frames and stamp-self.preview_frames[0][3] > PREVIEW_EVIDENCE_SECONDS:
                     self.preview_frames.popleft()
                 self.preview_frames.append((frame,stream,token,stamp,meta['width'],meta['height'],points,jpeg))
+                if self.binary_pilot:
+                    task = self._current_review()
+                    if task is None:
+                        queue = self._review_queue()
+                        if queue:
+                            task = self.review = Review(self._review_scope(), queue[0])
+                    if task and task.hole in points and not task.image:
+                        task.observe(frame, jpeg, points[task.hole], meta['width'], meta['height'])
+
 
     def _save_preview(self, piece, hole, evidence):
         crop, frame = evidence.get('crop'), evidence.get('frame')
@@ -690,7 +764,7 @@ class ContinuousProgress(Progress):
 
     def change(self, data):
         action = data.get('action')
-        if action not in ('confirm_same_piece','recheck_hole','confirm_installed','confirm_changeover','trial_reset') or type(data.get('piece')) is not int:
+        if action not in ('confirm_same_piece','recheck_hole','confirm_installed','confirm_changeover','trial_reset','next_review','retake_review') or type(data.get('piece')) is not int:
             raise Conflict('无效的工件操作。')
         if data.get('mode', 'formal') != ('binary_pilot' if self.binary_pilot else 'formal'):
             raise Conflict('工位模式已切换，请刷新后核对当前工件。')
@@ -705,6 +779,10 @@ class ContinuousProgress(Progress):
                 raise Conflict('记录暂停，请稍后重试。')
             version = data.get('hole_version')
             evidence = data.get('evidence') if action == 'confirm_installed' else {}
+            if action in ('next_review','retake_review'):
+                self._active(old)
+                return self._change_review(data)
+            review_evidence = action == 'confirm_installed' and isinstance(evidence,dict) and evidence.get('kind') == 'review_snapshot'
             key = (old,action,hole,revision)
             if per_hole:
                 if not isinstance(version,str) or not isinstance(evidence,dict):
@@ -725,7 +803,7 @@ class ContinuousProgress(Progress):
                 return self.summary()
             self._active(old)
             if per_hole:
-                if version != self.hole_version(hole):
+                if not review_evidence and version != self.hole_version(hole):
                     raise Conflict('此孔状态已更新，请核对后再确认。')
                 key = (old,action,hole,self.state['revision'])
             elif action != 'trial_reset' and revision != self.state['revision']:
@@ -740,7 +818,9 @@ class ContinuousProgress(Progress):
                 decision = self.effective().get(hole,{})
                 if self.phase != 'inspecting' or hole in self.manual or decision.get('state') == 'installed':
                     raise Conflict('此孔状态已更新，请核对后再确认。')
-                if evidence.get('kind') == 'frame':
+                if review_evidence:
+                    photo = self._save_review(hole,version,evidence)
+                elif evidence.get('kind') == 'frame':
                     photo = self._save_preview(old,hole,evidence)
                 elif evidence.get('kind') == 'photo':
                     photo = self._review_photo(hole)
@@ -766,6 +846,7 @@ class ContinuousProgress(Progress):
                 cutoff, = self.db.execute('SELECT COALESCE(MAX(id),0) FROM machine_evidence WHERE piece=? AND hole=?',(old,hole)).fetchone()
                 self.db.execute('INSERT OR REPLACE INTO review_boundaries VALUES (?,?,?,?)',
                                 (old,hole,cutoff,'已请求重新检查，请对齐此孔'))
+                self.review = None
                 self.epoch += 1
                 self.preview_frames.clear()
                 self.owner_since = max(self.last_seen,time.monotonic())
@@ -815,7 +896,7 @@ class ContinuousProgress(Progress):
                                       classifier_ready=bool(self.versions), recording_paused=self.recording_paused.is_set(),
                                       released=self.released and not self.binary_pilot,
                                       calibrated=self.calibrated, can_resume=self.can_resume(),
-                                      guidance=self.guidance(),
+                                      guidance=self.guidance(), review=self._review_summary(),
                                       auto_handoff=bool(self.trial_handoff()),
                                       stream=self.stream, active_side=self.side if self.owner else None,
                                       active_from=self.owner_since if self.owner else None,

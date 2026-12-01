@@ -1,5 +1,6 @@
 """Read only the real candidate and its production control; never reset a workpiece."""
 import json
+import os
 import time
 from urllib.request import urlopen
 def get(port,path):
@@ -11,11 +12,12 @@ def read(port):
                 released=s['workflow']['released'],guidance=s['workflow'].get('guidance'),
                 confirmed=sum(r['state'] in ('installed','missing') for r in s['machine'].values()),
                 clocks=len(s.get('commits',{})),reference_calibrated=s['workflow']['calibrated'])
-production=read(18781);first=read(18847);end=time.monotonic()+16;debug=None;last=first
+port=int(os.environ.get('SOARM_FIELD_PORT','18847'))
+production=read(18781);first=read(port);end=time.monotonic()+16;debug=None;last=first
 while time.monotonic()<end:
-    raw=get(18847,'api/inspection/debug')
+    raw=get(port,'api/inspection/debug')
     if raw.get('seq') and raw.get('holes'):debug=dict(seq=raw['seq'],side=raw['side'],holes=len(raw['holes']))
-    last=read(18847)
+    last=read(port)
     if (last['seq']>first['seq'] and last['classification'].get('accepted',0)>first['classification'].get('accepted',0)
             and debug):break
     time.sleep(.4)

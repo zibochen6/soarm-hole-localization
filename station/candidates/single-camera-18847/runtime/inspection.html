@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN" data-continuous>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title data-en="SOARM · Assembly Inspection">SOARM · 装配检查</title><link rel="stylesheet" href="/inspection.css?v=review2">
-<script defer src="/preview.js?v=marker-status1"></script><script defer src="/field-timing.js"></script><script defer src="/inspection.js?v=review2"></script></head>
+<title data-en="SOARM · Assembly Inspection">SOARM · 装配检查</title><link rel="stylesheet" href="/inspection.css?v=fixed-view1">
+<script defer src="/preview-packets.js"></script><script defer src="/preview.js?v=fixed-view1"></script><script defer src="/field-timing.js"></script><script defer src="/inspection.js?v=fixed-view1"></script></head>
 <body><main>
 <header class="station-header">
  <h1><b>SOARM</b><span data-en="Assembly Inspection">装配检查</span></h1>
@@ -35,13 +35,7 @@
    <p id="error" role="alert" hidden></p>
   </div>
   <div id="zoom-work" hidden>
-   <div class="zoom-options" role="group" aria-label="异常孔位放大方式" data-en-label="Hole magnification mode"><button type="button" id="zoom-one" aria-pressed="true" data-en="Zoom one">单孔放大</button><button type="button" id="zoom-all" aria-pressed="false" data-en="Zoom all">全部放大</button></div>
    <div id="bubble-rail" aria-label="当前画面的异常孔位" data-en-label="Visible holes needing attention" hidden></div>
-   <div id="zoom-pages" hidden>
-    <button id="zoom-prev" type="button" aria-label="上一组异常孔" data-en-label="Previous group of holes">‹</button>
-    <span id="zoom-page-label"></span>
-    <button id="zoom-next" type="button" aria-label="下一组异常孔" data-en-label="Next group of holes">›</button>
-   </div>
   </div>
  </section>
  <div class="inspection-footer">
@@ -59,7 +53,7 @@
    <p id="qualification"></p>
    <p id="live-feedback" hidden></p>
    <p id="debug-status" hidden></p><div id="faces"></div>
-   <div class="legend"><span data-en="○ Not captured">○ 未拍到</span><span class="seen" data-en="● Awaiting classification">● 待判定</span><span class="unclear" data-en="? Unclear">? 看不清</span><span class="installed" data-en="✓ Installed">✓ 有螺丝</span><span class="missing" data-en="× Missing screw">× 缺螺丝</span></div>
+   <div class="legend"><span class="unclear" data-en="? Review">? 待复核</span><span class="installed" data-en="✓ Installed">✓ 有螺丝</span><span class="missing" data-en="× Missing screw">× 缺螺丝</span></div>
     </div>
    </div>
   </details>
@@ -77,8 +71,6 @@
    <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
   </div></div>
   <label><span data-en="Show hole IDs">显示孔位编号</span><input id="show-hole-ids" type="checkbox" checked></label>
-  <label><span data-en="Magnification mode">放大方式</span><select id="settings-zoom"><option value="one" data-en="Zoom one">单孔放大</option><option value="all" data-en="Zoom all">全部放大</option></select></label>
-  <label><span data-en="Magnification">放大倍率</span><select id="settings-scale"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
   <label><span data-en="Debug · Model scores">Debug · 模型分数</span><input id="settings-debug" type="checkbox"></label>
   <label><span data-en="Debug refresh">Debug 刷新</span><select id="settings-refresh"><option value="500" data-en="0.5 s">0.5 秒</option><option value="1000" data-en="1 s">1 秒</option><option value="2000" data-en="2 s">2 秒</option></select></label>
  </div>

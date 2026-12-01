@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import threading
+from time import monotonic
 from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -59,6 +60,13 @@ class StationLocator:
                 work.missing = frozenset()
             else:
                 work.missing = work.missing.difference(p['id'] for p in output['points'])
+        if continuous:
+            out = work.quick.output
+            trace = dict(out['trace'])
+            for point in out['points']:
+                if point['method'] in ('model', 'native-rim', 'pixel-and-model'):
+                    trace[point['id']] = {**trace.get(point['id'], {}), 'stage':'shown'}
+            work.quick = replace(work.quick, output={**out,'trace':trace})
         return work
 
     def capture_full(self, native):
@@ -132,6 +140,8 @@ def main(progress_type=ContinuousProgress):
     cv2.setNumThreads(2)
     stream = PresenceLive(station_model())
     port = int(os.environ.get('SOARM_PORT', '18786'))
+    stream.interactive_only = port == 18848
+    stream.last_request = monotonic() + 2
     state_dir = os.environ.get('SOARM_INSPECTION_STATE')
     with ThreadingHTTPServer(('127.0.0.1', port), Handler if state_dir else LocatorHandler) as server:
         server.stream = stream
@@ -154,6 +164,9 @@ def main(progress_type=ContinuousProgress):
                 raise ValueError('无法识别工位模式 ' + mode)
             server.progress = stream.progress
             server.preview_script = preview_script(live.HERE / 'live.html')
+            packet_source = ROOT / 'preview-packets.js'
+            server.preview_packets = packet_source.read_bytes()
+
             reference = ROOT / 'diagnostics/continuous/empty-station.png'
             selected = Path(state_dir) / 'field-empty-station.png'
             if stream.binary_pilot and selected.is_file():

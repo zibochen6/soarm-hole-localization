@@ -1,6 +1,9 @@
 """Same-origin inspection UI and workpiece API, shared by the station and replay."""
 import json
 import sqlite3
+import socket
+import struct
+import time
 from urllib.parse import parse_qs, urlsplit
 
 from inspection_progress import Conflict, ROOT
@@ -10,7 +13,9 @@ def preview_script(path):
     # The frozen live page owns preview pairing, optical tracking, pause and capture.
     html = path.read_text()
     start = html.index('<script>') + len('<script>')
-    return html[start:html.index('</script>', start)].encode()
+    shared = html[start:html.index('const delay=', start)]
+    packet_parser = ROOT / 'preview_transport.js'
+    return shared.encode() + packet_parser.read_bytes()
 
 
 class InspectionRoutes:
@@ -39,26 +44,23 @@ class InspectionRoutes:
         if url.path in assets:
             name,mime = assets[url.path]
             return self.image_response(mime,(ROOT/name).read_bytes(),{})
+        if url.path == '/preview-packets.js':
+            return self.image_response('text/javascript; charset=utf-8',self.server.preview_packets,{})
         if url.path == '/preview.js':
             return self.image_response('text/javascript; charset=utf-8',self.server.preview_script,{})
+        if url.path == '/preview-stream':
+            return self.stream_preview()
+        if url.path == '/api/inspection/events':
+            return self.stream_inspection(url.query == 'timing=1')
         if url.path == '/api/inspection':
-            store = self.server.progress
-            with store.lock:
-                summary = store.summary()
-                if (url.query == 'timing=1' and store.binary_pilot and store.owner is not None
-                        and store.timing_owner == (store.owner,store.epoch)):
-                    summary['commits'] = dict(store.stable_commits)
-            workflow=summary.get('workflow',{})
-            side=workflow.get('active_side')
-            stream=getattr(self.server,'stream',None)
-            if (workflow.get('mode')=='binary_pilot' and side and stream
-                    and not any(h.startswith(side) and row['state'] in ('installed','missing')
-                                for h,row in summary['machine'].items())):
-                live=stream.trial_live_frame()
-                if (live and live['piece']==summary['piece']['id'] and live['side']==side
-                        and live['active_from']==workflow['active_from']):
-                    summary['live_sample']=live
-            return self.json_response(200,summary)
+            return self.json_response(200,self.inspection_summary(url.query == 'timing=1'))
+        if url.path == '/api/inspection/review-image':
+            args = parse_qs(url.query)
+            overview = args.get('view') == ['overview']
+            image = self.server.progress.review_image(args.get('id', [None])[0], overview)
+            if image:
+                return self.image_response('image/jpeg' if overview else 'image/png',image,{})
+            return self.send_error(404)
         if url.path == '/api/inspection/photo':
             args = parse_qs(url.query)
             if 'mode' in args and args['mode'][0] != ('binary_pilot' if self.server.progress.binary_pilot else 'formal'):
@@ -72,6 +74,60 @@ class InspectionRoutes:
                 return self.image_response(mime,jpeg,{})
             return self.send_error(404)
         return super().do_GET()
+
+    def inspection_summary(self, timing):
+        store = self.server.progress
+        with store.lock:
+            summary = store.summary()
+            if timing and store.binary_pilot and store.owner is not None and store.timing_owner == (store.owner,store.epoch):
+                summary['commits'] = dict(store.stable_commits)
+        return summary
+
+    def begin_stream(self, media_type):
+        self.connection.settimeout(2)
+        self.send_response(200)
+        self.send_header('Content-Type', media_type)
+        self.send_header('Cache-Control', 'no-store, no-transform')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.close_connection = True
+
+    def stream_preview(self):
+        stream = self.server.stream
+        try:
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 128 * 1024)
+            self.begin_stream('application/octet-stream')
+            after = -1
+            while not stream.stop.is_set():
+                item = stream.latest('packet', after)
+                if item is None:
+                    return
+                after, seq, arrival, jpeg, sid = item
+                meta = json.dumps(dict(version=after, stream=sid, arrival=arrival,
+                                       model=self.server.model_version), separators=(',',':')).encode()
+                self.wfile.write(struct.pack('!QII',seq,len(meta),len(jpeg)))
+                self.wfile.write(meta)
+                self.wfile.write(jpeg)
+        except OSError:
+            return
+
+    def stream_inspection(self, timing):
+        stop = self.server.stream.stop
+        try:
+            self.begin_stream('text/event-stream; charset=utf-8')
+            last = None
+            sent = time.monotonic()
+            while not stop.is_set():
+                payload = json.dumps(self.inspection_summary(timing),ensure_ascii=False,separators=(',',':')).encode()
+                if payload != last:
+                    self.wfile.write(b'data: '+payload+b'\n\n')
+                    last, sent = payload, time.monotonic()
+                elif time.monotonic()-sent >= 1:
+                    self.wfile.write(b'event: heartbeat\ndata: 1\n\n')
+                    sent = time.monotonic()
+                stop.wait(.05)
+        except OSError:
+            return
 
     def do_POST(self):
         if urlsplit(self.path).path != '/api/inspection':

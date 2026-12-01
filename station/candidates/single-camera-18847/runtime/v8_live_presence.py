@@ -15,6 +15,8 @@ from evaluate_trial import live
 from presence_pixels import extract
 from v8_presence import Approved, TARGETS, ELIGIBLE
 from station_qualification import qualified
+from inspection_pace import stationary_holes, neighbor_points
+from split_locator import stationary_centers
 
 ROOT = Path(__file__).resolve().parent
 
@@ -24,6 +26,7 @@ class PresenceLive(live.Live):
         super().__init__(model)
         self.approved = Approved(ROOT / 'presence-models')
         self.presence_job = self.presence_data = None
+        self.presence_entry = ()
         self.presence_request = -1e6
         self.presence_active = False
         self.presence_count = 0
@@ -35,6 +38,8 @@ class PresenceLive(live.Live):
         self.debug_data = None
         self.trial_model = self.trial_data = None
         self.trial_error = ''
+        self.entry_owner = None
+        self.interactive_only = False
         self.binary_pilot = False
         self.binary_versions = {}
         self.binary_health = dict(batches=0, accepted=0, full_batches=0, fast_batches=0, source='full')
@@ -94,24 +99,29 @@ class PresenceLive(live.Live):
                                 age_ms=round((now-stamp)*1000),holes=holes)
             return None
 
-    def classify_binary(self, job):
+    def classify_binary(self, job, sampled=None):
         stream, generation, seq, stamp, image, _, side, points, token = job
         try:
             if self.trial_model is None:
                 self.trial_model = BinaryTrial(ROOT / 'binary-candidate')
             started = monotonic()
             gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-            holes, patches = self.trial_model.predict(image, gray, points, side)
+            targets = self.progress.classification_targets(token, stream, side, stamp) if self.binary_pilot else None
+            if sampled is not None:
+                targets &= sampled
+            diagnostic = sampled is None and monotonic() - max(self.trial_request,self.debug_request) < 4
+            holes, patches = self.trial_model.predict(image, gray, points, side, None if diagnostic or not token else targets)
             inference_ms = round((monotonic() - started) * 1000)
             preview = None
-            if monotonic() - self.trial_request < 4:
+            if sampled is None and monotonic() - self.trial_request < 4:
                 preview = self.trial_model.preview(image, side, holes)
             with self.changed:
                 if stream != self.stream_id or generation != self.generation:
                     return
                 self.trial_error = ''
-                self.debug_data = dict(stream=stream, generation=generation, seq=str(seq), stamp=stamp,
-                                       side=side, token=token, holes=holes)
+                if sampled is None:
+                    self.debug_data = dict(stream=stream, generation=generation, seq=str(seq), stamp=stamp,
+                                           side=side, token=token, holes=holes)
                 if preview is not None:
                     self.trial_data = dict(preview, stream=stream, generation=generation, seq=str(seq), stamp=stamp)
                 accepted = False
@@ -120,13 +130,15 @@ class PresenceLive(live.Live):
                     self.progress.configure(self.binary_versions, True)
                     if token and side in ('L','R') and 0 <= age <= 2:
                         accepted = self.progress.record(token, stream, int(seq), stamp, side,
-                                                        self.trial_model.observations(holes, patches), holes)
+                                                        self.trial_model.observations(holes, patches), holes, sampled)
                 self.binary_health = dict(model=self.trial_model.version, seq=str(seq), side=side,
                                           holes=len(patches), age_ms=round(age*1000), inference_ms=inference_ms,
                                           batches=self.binary_health['batches'] + bool(patches),
                                           accepted=self.binary_health['accepted'] + bool(accepted and patches),
-                                          source='full', full_batches=self.binary_health['full_batches'] + 1,
-                                          fast_batches=0)
+                                          source='full' if sampled is None else 'stationary',
+                                          full_batches=self.binary_health['full_batches'] + (sampled is None),
+                                          fast_batches=self.binary_health['fast_batches'] + (sampled is not None))
+            return {hole for hole, row in holes.items() if hole in patches and not row['review']} if accepted else set()
         except (OSError, ValueError, KeyError, TypeError, cv2.error, sqlite3.Error) as error:
             with self.changed:
                 self.trial_data = None
@@ -135,6 +147,7 @@ class PresenceLive(live.Live):
                 if self.binary_pilot:
                     self.progress.configure({}, False)
             print('binary classification', str(error)[:160], flush=True)
+            return set()
 
     def trial_frame(self):
         with self.changed:
@@ -197,6 +210,12 @@ class PresenceLive(live.Live):
                 if self.stop.is_set():
                     return
                 now = monotonic()
+                if (self.interactive_only and not super().awake()
+                        and now-max(self.presence_request,self.trial_request,self.debug_request) >= 4):
+                    # Keep preview and identity observation alive while the
+                    # operation page is closed; defer the expensive native pass.
+                    self.changed.wait(timeout=.2)
+                    continue
                 if self.pending is None:
                     if not self.trial_entry_refine and not (
                         (self.progress is not None or now - max(self.presence_request,self.trial_request,self.debug_request) < 3)
@@ -217,18 +236,31 @@ class PresenceLive(live.Live):
                 with self.changed:
                     if generation != self.generation:
                         continue
-                    stamp = self.stamps.get(seq, start)
+                    if self.binary_pilot and seq not in self.stamps:
+                        self.changed.wait_for(lambda: seq in self.stamps or generation != self.generation
+                                              or (self.packet and self.packet[1] > seq), timeout=.12)
+                    if generation != self.generation:
+                        continue
+                    exact_stamp = self.stamps.get(seq)
+                    stamp = exact_stamp if exact_stamp is not None else start
                     stream = self.stream_id
                 gray = cv2.cvtColor(
                     cv2.resize(native, live.SIZE, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY
                 )
                 token = self.progress.token(stream, stamp) if self.progress else None
+                exposures = []
+                owner = (stream,generation,token)
+                if self.binary_pilot and token and exact_stamp is not None and self.entry_owner != owner:
+                    self.entry_owner = owner
+                    threading.Thread(target=self.capture_entry_exposures,args=(owner,seq,stamp,exposures),
+                                     daemon=True,name='native-entry').start()
                 points = self.model.capture_full(native)
                 with self.changed:
                     if generation != self.generation:
                         continue
                     if (self.binary_pilot or (self.progress and self.presence_active)
                             or monotonic()-max(self.presence_request,self.trial_request,self.debug_request) < 4):
+                        self.presence_entry = tuple(exposures)
                         self.presence_job = (
                             stream,
                             generation,
@@ -258,6 +290,73 @@ class PresenceLive(live.Live):
                 with self.changed:
                     self.refining = False
 
+    def capture_entry_exposures(self, owner, last, start, exposures):
+        for offset in (.16,.32,.48):
+            if self.stop.wait(max(0,start+offset-monotonic())):
+                return
+            item = self.capture_followup(owner,last)
+            if item:
+                last = item[0]
+                exposures.append(item)
+
+    def capture_followup(self, owner, last):
+        stream,generation,token = owner
+        with self.changed:
+            if stream != self.stream_id or generation != self.generation:
+                return None
+        try:
+            seq,native = self.camera_source()
+        except live.ERRORS:
+            return None
+        with self.changed:
+            if seq not in self.stamps:
+                self.changed.wait_for(lambda: seq in self.stamps or generation != self.generation, timeout=.12)
+            stamp=self.stamps.get(seq)
+            if (seq <= last or stamp is None or generation != self.generation
+                    or self.progress.token(stream,stamp)!=token):
+                return None
+            return seq,stamp,native
+
+    def supplement_native_votes(self, job, qualified, exposures):
+        # This worker supplements the full locator. It cannot publish pose or identity.
+        stream,generation,anchor_seq,anchor_stamp,_,anchor_gray,side,points,token = job
+        if not token or side not in ('L','R'):
+            return
+        reference=live.Observation(anchor_seq,anchor_stamp,anchor_gray,dict(side=side,points=points))
+        last=anchor_seq
+        for i in range(3):
+            with self.changed:
+                if (stream!=self.stream_id or generation!=self.generation
+                        or monotonic()-anchor_stamp>1.65):
+                    return
+                # Process older entry frames before the next full job. Later
+                # bursts yield immediately to a waiting full localization.
+                if i>=len(exposures) and self.presence_job:
+                    return
+            if i < len(exposures):
+                selected=exposures[i]
+            else:
+                if self.stop.wait(.075):
+                    return
+                selected=self.capture_followup((stream,generation,token),last)
+            if not selected:
+                continue
+            seq,stamp,native=selected
+            if seq<=last:
+                continue
+            last=seq
+            with self.changed:
+                quick=next((a for a in reversed(self.anchors) if a.seq<=seq),None)
+            gray=cv2.cvtColor(cv2.resize(native,live.SIZE,interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2GRAY)
+            valid=stationary_holes(reference,quick,seq,stamp,gray,stationary_centers)
+            targets=qualified & valid & self.progress.classification_targets(token,stream,side,stamp)
+            # A second verified point on the same rigid plate must agree.
+            groups=self.model.groups
+            targets={h for h in targets if any(peer!=h and groups[peer]==groups[h] for peer in valid)}
+            if targets:
+                self.classify_binary((stream,generation,seq,stamp,native,gray,side,
+                                      neighbor_points(points,quick.output['points']),token),targets)
+
     def classify(self):
         while not self.stop.is_set():
             with self.changed:
@@ -268,6 +367,7 @@ class PresenceLive(live.Live):
                 if self.stop.is_set():
                     return
                 job = self.presence_job
+                exposures = self.presence_entry if job else ()
                 self.presence_job = None
                 entry_job, self.trial_entry_job = self.trial_entry_job, None
             try:
@@ -278,7 +378,9 @@ class PresenceLive(live.Live):
                         except (ValueError, KeyError, TypeError, cv2.error) as error:
                             print('trial entry preview', str(error)[:150], flush=True)
                     if job:
-                        self.classify_binary(job)
+                        qualified = self.classify_binary(job)
+                        if qualified:
+                            self.supplement_native_votes(job, qualified, exposures)
                     if monotonic() - self.presence_request >= 4:
                         continue
                 self.approved.reload()

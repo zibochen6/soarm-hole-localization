@@ -2,6 +2,7 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -50,7 +51,7 @@ def main():
     dest.mkdir(parents=True,exist_ok=False)
     version=-1;stream=None;seqs=[]
     for i in range(12):
-        with urlopen('http://127.0.0.1:18847/video?after='+str(version),timeout=3) as r:
+        with urlopen(f"http://127.0.0.1:{os.environ.get('SOARM_PORT','18847')}/video?after={version}",timeout=3) as r:
             seq=int(r.headers['X-Camera-Seq']);version=int(r.headers['X-Hole-Frame'])
             if stream and stream!=r.headers['X-Stream-ID'] or seqs and seq<=seqs[-1]:
                 raise RuntimeError('相机中断或重复原帧，换一个设置名重新采样')

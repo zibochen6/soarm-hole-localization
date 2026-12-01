@@ -1,6 +1,7 @@
 """Install/verify this dated candidate on its Jetson, without modifying 18781 or 18846."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess as sp
@@ -8,7 +9,11 @@ import tempfile
 
 PACKAGE=Path(__file__).resolve().parent
 STATE=Path.home()/'.local/state/soarm-hole-v8'
-DEST=STATE/'candidates/single-camera-18847-20261130'
+PORT = os.environ.get('SOARM_FIELD_PORT', '18847')
+if PORT not in ('18847','18848'):
+    raise ValueError('Unsupported inspection port')
+DEST=STATE/'candidates'/('single-camera-18847-20261130' if PORT=='18847' else 'fixed-view-18848')
+SOURCE=STATE/'candidates/single-camera-18847-20261130'
 PROD='soarm-hole-v8-realtime-fp32-18781'
 BASE_PINS={'v8_live_presence.py':'ac95836a736907e9da907e8fa114304c1f4b560010db12573d80122dd0ce9bf2',
            'binary_trial.py':'8ef2d43cf903409e6cd959f008966011d95a423b0eb6fc2822ca5c626f598a0d',
@@ -38,8 +43,15 @@ def install():
             field=tmp/'field-state';(field/'binary-pilot').mkdir(parents=True)
             for rel in ('station-mode','binary-pilot/trial-config.sha256'):
                 shutil.copy2(mounts['/inspection-state']/rel,field/rel)
-            for rel in source_files():shutil.copy2(PACKAGE/rel,tmp/rel)
-            archive=STATE/'candidates/pace-20261127-Zj7RKC/qa'
+            for rel in source_files():
+                shutil.copy2(PACKAGE/rel,tmp/rel)
+            parser = PACKAGE.parents[1]/'runtime/faces/src/inspection_debug_ui/video.js'
+            shutil.copy2(parser,tmp/'runtime/preview-packets.js')
+            if PORT == '18848' and (SOURCE/'qa').is_dir():
+                # Reuse the board-only archived replay inputs.
+                archive = SOURCE/'qa'
+            else:
+                archive=STATE/'candidates/pace-20261127-Zj7RKC/qa'
             for name in ('field','native','held-out.json','dataset.zip'):
                 src=archive/name
                 if src.exists():sp.run(['cp','-a','--reflink=auto',str(src),str(tmp/'qa'/name)],check=True)

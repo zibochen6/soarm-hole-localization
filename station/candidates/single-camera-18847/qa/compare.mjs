@@ -2,13 +2,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {spawn,execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 
 const options=process.argv.slice(2);
-const board=path.join(os.homedir(),'.local/state/soarm-hole-v8/candidates/single-camera-18847-20261130');
+const board=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const out=path.resolve(options[0] || path.join(board,'measurements',new Date().toISOString().replaceAll(':','-')));
-const base='http://127.0.0.1:18848';
+const base=process.env.SOARM_REPLAY_URL || (path.basename(board)==='fixed-view-18848' ? 'http://127.0.0.1:18849' : 'http://127.0.0.1:18848');
 fs.mkdirSync(out,{recursive:true});
 const browserCache=process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(os.homedir(),'.cache/ms-playwright');
 function findChrome() {
@@ -69,6 +70,7 @@ try {
   const calibration=`(async()=>{const a=[]; for(let i=0;i<12;i++){const t=performance.now();
     const d=await(await fetch('/clock',{cache:'no-store'})).json(),e=performance.now();
     a.push({rtt:e-t,delta:d.monotonic-(t+e)/2000});}return a.sort((a,b)=>a.rtt-b.rtt)[0];})()`;
+  const model='8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9';
   const rounds=Number(options[1]||2);
   for(let r=0;r<rounds;r++)for(const side of ['L','R'])for(const variant of (r%2?['baseline','candidate']:['candidate','baseline'])){
     const resultFile=path.join(out,`${r+1}-${variant}-${side}.json`);
@@ -85,15 +87,16 @@ try {
       const start=JSON.parse(boardRun('go','--name',name)).start;
       await sleep(13800);
       const painted=await page.eval('window.soarmBench');
+      const preview=await page.eval("typeof previewDraws==='undefined'?[]:previewDraws");
       const data=JSON.parse(execFileSync('python3',[path.join(board,'qa/replay_result.py'),run],{encoding:'utf8',maxBuffer:8e6}));
       const health=await(await fetch(base+'/status')).json();
       const sheet=await(await fetch(base+'/api/inspection')).json();
       const fieldVisits=process.env.SOARM_TEST_FIELD_TIMING==='1' ? await page.eval(
         "Object.keys(sessionStorage).filter(k=>k.startsWith('soarm.18847.timing.v1.')).map(k=>JSON.parse(sessionStorage[k])).filter(v=>v.stream===picture?.stream || window.soarmBench.marks.some(m=>m.stream===v.stream))") : [];
-      const snapshot={variant,side,round:r+1,start,clock,painted,health,fieldVisits,machine:sheet.machine,guidance:sheet.workflow.guidance,
+      const snapshot={variant,side,round:r+1,start,clock,painted,preview,health,fieldVisits,machine:sheet.machine,guidance:sheet.workflow.guidance,
         errors:[...page.errors],...data};
       if(snapshot.quick_check!=='ok'||snapshot.bad_links||snapshot.errors.length||!painted.camera||
-          !snapshot.models.includes('8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9')){
+          (snapshot.health.classification?.model!==model || snapshot.models.some(id=>id!==model))){
         fs.writeFileSync(resultFile+'.failed',JSON.stringify(snapshot));throw Error('Replay verification failed '+JSON.stringify(snapshot.errors));
       }
       fs.writeFileSync(resultFile,JSON.stringify(snapshot));

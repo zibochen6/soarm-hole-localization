@@ -14,7 +14,9 @@ PROD = 'soarm-hole-v8-realtime-fp32-18781'
 IMAGE = 'sha256:19d0ad6e354d1d21c8a6e34c7ef37e5a0f1e21e6ddcac7449639ea4fdc211069'
 WEIGHTS = '6d42329233a98a2df8b04f9ead3ca3fd6e583cbbf19d6d952300e06fc3a01318'
 CONFIG = 'ce85987261a15cfa78108f2693a857ddf716066935db2b21bfc7cf70fb2a7124'
-LIVE = 'soarm-single-camera-18847'
+PORT = 18848 if ROOT.name == 'fixed-view-18848' else 18847
+REPLAY_PORT = int(os.environ.get('SOARM_REPLAY_PORT', '18849' if PORT == 18848 else '18848'))
+LIVE = f'soarm-single-camera-{PORT}'
 LABEL = 'soarm.single-camera'
 ENV = {'HOME','MPLCONFIGDIR','YOLO_CONFIG_DIR','PYTHONDONTWRITEBYTECODE','OPENBLAS_NUM_THREADS','OMP_NUM_THREADS'}
 
@@ -43,15 +45,17 @@ def launch(action, variant, side):
     if not source or source['Image']!=IMAGE:
         raise ValueError('Station image differs from the benchmark')
     runtime = ROOT / ('baseline' if variant=='baseline' else 'runtime')
+    if variant=='baseline' and PORT==18848:
+        runtime = ROOT.parent/'single-camera-18847-20261130/runtime'
     for file, expected in [('model.onnx',WEIGHTS),('model.json',CONFIG)]:
         if hashlib.sha256((runtime/'binary-candidate'/file).read_bytes()).hexdigest()!=expected:
             raise ValueError('Model differs from the frozen field trial')
     if action=='live' and docker(LIVE):
         if not checked_live()['State']['Running']:
             subprocess.run(['docker','start',LIVE],check=True,stdout=subprocess.DEVNULL)
-        return {'container':LIVE,'port':18847}
+        return {'container':LIVE,'port':PORT}
     if action=='live':
-        state, name, port = STATE, LIVE, 18847
+        state, name, port = STATE, LIVE, PORT
     else:
         runs = ROOT/'runs'
         runs.mkdir(exist_ok=True)
@@ -59,7 +63,7 @@ def launch(action, variant, side):
         (state/'binary-pilot').mkdir()
         (state/'station-mode').write_text('binary-pilot\n')
         (state/'binary-pilot'/'trial-config.sha256').write_text(CONFIG+'\n')
-        name, port = 'soarm-'+state.name, 18848
+        name, port = 'soarm-'+state.name, REPLAY_PORT
     if ((state/'station-mode').read_text().strip()!='binary-pilot'
             or (state/'binary-pilot'/'trial-config.sha256').read_text().strip()!=CONFIG):
         raise ValueError('Pilot configuration mismatch')
