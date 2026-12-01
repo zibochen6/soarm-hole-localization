@@ -69,7 +69,7 @@ class LockedReview(TestCase):
         self.assertEqual(current['hole'],'R22')
         frame(36,[('R22',70.5)])
         second = frame(37,[('R22',70.5)])
-        reread = store.change(dict(action='retake_review',task=second['id'],piece=1,mode='binary_pilot',
+        reread = store.change(dict(action='retake_review',task=second['id'],snapshot=second['snapshot'],piece=1,mode='binary_pilot',
                                    revision=store.state['revision']))['workflow']['review']
         self.assertEqual(reread['id'],second['id'])
         self.assertIsNone(reread['snapshot'])

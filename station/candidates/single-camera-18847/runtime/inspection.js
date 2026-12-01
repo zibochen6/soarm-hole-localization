@@ -486,7 +486,7 @@
         action('confirm_installed',id,{hole_version:'review/'+item.loaded,
           evidence:{kind:'review_snapshot',task:task.id,snapshot:item.loaded}});
       };
-      retake.onclick = () => action('retake_review',undefined,{task:task.id});
+      retake.onclick = () => action('retake_review',undefined,{task:task.id,snapshot:item.loaded});
       next.onclick = () => action('next_review',undefined,{task:task.id});
       bubbles.set(id,item); reviewNode=item;
       linkGeometry=null;

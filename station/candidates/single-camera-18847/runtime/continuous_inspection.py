@@ -60,6 +60,7 @@ class ContinuousProgress(Progress):
                 raise ValueError('试运行与正式工位必须使用各自的工件库')
         super().__init__(directory)
         self.lock = threading.RLock()
+        self.review_ready = threading.Condition(self.lock)
         self.db.executescript(SCHEMA)
         if binary_pilot:
             self.db.execute('CREATE TABLE IF NOT EXISTS binary_pilot_evidence ('
@@ -454,7 +455,10 @@ class ContinuousProgress(Progress):
                 self.votes.clear()
                 self.positions.clear()
                 self.owner_since = stamp
+            needs_wake = self.owner is None
             self.owner, self.side = self.state['id'], side
+            if needs_wake:
+                self.review_ready.notify_all()
             return True
 
     def token(self, stream, stamp):
@@ -685,7 +689,8 @@ class ContinuousProgress(Progress):
         if task is None or data.get('task') != task.id or self.phase != 'inspecting' or self.owner is None:
             raise Conflict('此孔状态已更新，请核对后再确认。')
         if data['action'] == 'retake_review':
-            task.image = task.probe = None
+            if task.image and data.get('snapshot') == task.image.id:
+                task.image = task.probe = None
         else:
             candidates = [h for h in self._review_queue() if h != task.hole]
             if candidates:
@@ -768,6 +773,15 @@ class ContinuousProgress(Progress):
             raise Conflict('无效的工件操作。')
         if data.get('mode', 'formal') != ('binary_pilot' if self.binary_pilot else 'formal'):
             raise Conflict('工位模式已切换，请刷新后核对当前工件。')
+        candidate = data.get('evidence')
+        if action == 'confirm_installed' and isinstance(candidate,dict) and candidate.get('kind') == 'review_snapshot':
+            # Reacquiring the same already-reviewed arm can take another frame.
+            # Wait outside SQLite and revalidate the exact snapshot on commit.
+            with self.review_ready:
+                task = self._current_review()
+                if self.owner is None and task and task.id == candidate.get('task'):
+                    self.review_ready.wait_for(lambda: self.owner is not None or self._current_review() is not task,
+                                               timeout=.30)
         with self._transaction():
             old = data['piece']
             revision = data.get('revision')
