@@ -403,8 +403,8 @@
     renderDetails(); updatePhoto(); renderTrialReset();
   }
   const originalPaint = paint;
-  const zoomMode = 'one', bubbles = new Map();
-  let linkGeometry, linkLayout, pinned = '', reviewNode = null;
+  const GUIDE_HOLD_MS = 950;
+  let linkGeometry, pinned = '', reviewNode = null;
   const wideLayout = matchMedia('(min-width: 1001px)');
   document.documentElement.dataset.zoomMode = 'one';
 
@@ -412,50 +412,90 @@
     return state(id) === 'missing' ? 'missing' : state(id) === 'installed' ? 'installed' : 'unclear';
   }
 
-  function drawZoomConnections(shown) {
-    const layout = [zoomMode,language,...shown.map(({p,verdict})=>p.id+verdict)].join('/');
-    if (layout !== linkLayout) { linkGeometry = null; linkLayout = layout; }
+  function drawZoomConnection(item, anchor, held) {
     const horizontal = wideLayout.matches;
-    if (!shown.length || (!horizontal && document.documentElement.dataset.stationView==='holes')) return;
     if (!linkGeometry) {
       const station = el('station').getBoundingClientRect();
       const camera = el('camera').getBoundingClientRect();
+      const lens = item.lens.getBoundingClientRect();
       const summary = el('inspection-summary').getBoundingClientRect();
-      const targets = new Map(shown.map(({p})=>{
-        const lens = bubbles.get(p.id).lens.getBoundingClientRect();
-        if (!horizontal) return [p.id,lens.width ? {x:lens.left+lens.width/2-station.left,y:lens.top-station.top} : null];
-        const top = Math.max(lens.top, summary.top), bottom = Math.min(lens.bottom, summary.bottom);
-        return [p.id,bottom > top ? {x:lens.left-station.left, y:(top+bottom)/2-station.top} : null];
-      }));
-      linkGeometry = {x:camera.left-station.left,y:camera.top-station.top,width:camera.width,height:camera.height,targets};
+      const top = Math.max(lens.top,summary.top), bottom = Math.min(lens.bottom,summary.bottom);
+      if ((!horizontal && document.documentElement.dataset.stationView==='holes')
+          || !camera.width || !lens.width || (horizontal && bottom<=top)) return false;
+      linkGeometry = {
+        left:camera.left-station.left, top:camera.top-station.top, width:camera.width, height:camera.height,
+        targetX:(horizontal ? lens.left : lens.left+lens.width/2)-station.left,
+        targetY:(horizontal ? (top+bottom)/2 : lens.top)-station.top,
+      };
     }
-    const frame = linkGeometry;
-    for (const {p} of shown) {
-      const {link} = bubbles.get(p.id), target = frame.targets.get(p.id);
-      if (!target) { link.removeAttribute('d'); continue; }
-      const x = frame.x+(p.x+.5)*frame.width/meta.width;
-      const y = frame.y+(p.y+.5)*frame.height/meta.height;
-      const {x:targetX,y:targetY} = target;
-      const gapX = horizontal ? (frame.x+frame.width+targetX)/2 : targetX;
-      const gapY = horizontal ? targetY : (frame.y+frame.height+targetY)/2;
-      const angle = Math.atan2(gapY-y,gapX-x);
-      const startX = x+8*Math.cos(angle), startY = y+8*Math.sin(angle);
-      const end = horizontal ? 'H '+targetX.toFixed(1) : 'V '+targetY.toFixed(1);
-      const d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} L ${gapX.toFixed(1)} ${gapY.toFixed(1)} ${end}`;
-      if (link.getAttribute('d')!==d) link.setAttribute('d',d);
+    const {left,top,width,height,targetX,targetY} = linkGeometry;
+    const x = left+(anchor.x+.5)*width/anchor.width;
+    const y = top+(anchor.y+.5)*height/anchor.height;
+    const elbowX = horizontal ? (left+width+targetX)/2 : targetX;
+    const elbowY = horizontal ? targetY : (top+height+targetY)/2;
+    const angle = Math.atan2(elbowY-y,elbowX-x);
+    const end = horizontal ? 'H '+targetX.toFixed(1) : 'V '+targetY.toFixed(1);
+    const path = `M ${(x+8*Math.cos(angle)).toFixed(1)} ${(y+8*Math.sin(angle)).toFixed(1)} L ${elbowX.toFixed(1)} ${elbowY.toFixed(1)} ${end}`;
+    if (item.link.getAttribute('d')!==path) item.link.setAttribute('d',path);
+    item.link.toggleAttribute('data-held',held);
+    return true;
+  }
+
+  function renderReviewLink(item, hole, workflow, inView, now) {
+    const side = hole[0];
+    const exact = inView && picture && exactDetection(picture);
+    const boundary = workflow.face?.since ?? workflow.active_from;
+    const inScope = inView && picture?.stream===workflow.stream
+      && (!workflow.active_side || workflow.active_side===side)
+      && (!workflow.face || workflow.face.side===side)
+      && Number.isFinite(boundary) && Number(picture.arrival)>=boundary
+      && (!['L','R'].includes(exact?.side) || exact.side===side);
+    if (!inScope) {
+      item.anchor=null;
+      item.pendingPoint=null;
+      el('zoom-links').hidden=true;
+      return;
     }
+    const point = meta?.seq===picture.seq && meta.side===side ? meta.points.find(p=>p.id===hole) : null;
+    if (point && item.pointSeq!==picture.seq) {
+      item.pointSeq=picture.seq;
+      // After a genuine loss, require two agreeing exposures before restoring
+      // the pointer. Brief packet gaps keep the existing SVG path in place.
+      const pending = item.pendingPoint;
+      if (!item.guideLost || (pending && now-pending.at<450
+          && Math.hypot(point.x-pending.x,point.y-pending.y)<18)) {
+        item.anchor={x:point.x,y:point.y,width:meta.width,height:meta.height,verifiedAt:now,
+          patch:references.get(hole)?.patch};
+        item.guideLost=false;
+        item.pendingPoint=null;
+      } else {
+        item.pendingPoint={x:point.x,y:point.y,at:now};
+      }
+    }
+    const anchor=item.anchor;
+    if (anchor && !point && item.checkedSeq!==picture.seq) {
+      item.checkedSeq=picture.seq;
+      if (sameHole(anchor.patch,samplePatch(anchor))) anchor.verifiedAt=now;
+    }
+    if (anchor && now-anchor.verifiedAt>GUIDE_HOLD_MS) {
+      item.anchor=null;
+      item.guideLost=true;
+      item.pendingPoint=null;
+    }
+    const visible=item.loaded && item.anchor && drawZoomConnection(item,item.anchor,now-item.anchor.verifiedAt>350);
+    el('zoom-links').hidden=!visible;
   }
 
   function disposeReviewImages(item) {
     item.request?.abort();
-    for (const url of item.urls || []) URL.revokeObjectURL(url);
+    if (item.url) URL.revokeObjectURL(item.url);
   }
 
   async function refreshReviewImage(item, task) {
     const request = new AbortController();
     item.request = request;
     const requestedAt = performance.now();
-    const urls = [];
+    let url;
     try {
       const path = '/api/inspection/review-image?view=pair&id='+encodeURIComponent(task.snapshot);
       const response = await fetch(path,{cache:'no-store',signal:AbortSignal.any([request.signal,AbortSignal.timeout(1600)])});
@@ -464,21 +504,21 @@
       const data = await response.arrayBuffer();
       const cropLength = new DataView(data).getUint32(0);
       if (!cropLength || 4+cropLength >= data.byteLength) throw Error('review image sizes');
-      const crop = new Image(), overview = new Image();
-      urls.push(URL.createObjectURL(new Blob([data.slice(4,4+cropLength)],{type:'image/png'})),
-                URL.createObjectURL(new Blob([data.slice(4+cropLength)],{type:'image/jpeg'})));
-      crop.src=urls[0]; overview.src=urls[1];
-      await Promise.all([crop.decode(),overview.decode()]);
+      const crop=new Image();
+      url=URL.createObjectURL(new Blob([data.slice(4,4+cropLength)],{type:'image/png'}));
+      crop.src=url;
+      await crop.decode();
       const current = sheet?.workflow.review;
       if (request.signal.aborted || reviewNode!==item || current?.id!==task.id ||
           (current.generation ?? 0)!==item.generation || item.generation!==(task.generation ?? 0) ||
           (item.loadedGeneration===item.generation && Number(item.fig.dataset.frame)>=task.frame)) return;
-      crop.className=item.lens.className; overview.className=item.overview.className;
-      item.lens.replaceWith(crop); item.overview.replaceWith(overview);
+      crop.className=item.lens.className;
+      item.lens.replaceWith(crop);
       if (!item.loaded) linkGeometry=null;
-      item.lens=crop; item.overview=overview;
-      for (const url of item.urls || []) URL.revokeObjectURL(url);
-      item.urls=urls.splice(0);
+      item.lens=crop;
+      if (item.url) URL.revokeObjectURL(item.url);
+      item.url=url;
+      url=null;
       item.loaded=task.snapshot;
       item.loadedGeneration=item.generation;
       item.loadedAt=performance.now();
@@ -487,7 +527,7 @@
     } catch {
       if (!request.signal.aborted) item.retryAt=performance.now()+160;
     } finally {
-      for (const url of urls) URL.revokeObjectURL(url);
+      if (url) URL.revokeObjectURL(url);
       if (item.request===request) item.request=null;
       if (reviewNode===item) renderZoom();
     }
@@ -504,7 +544,6 @@
         disposeReviewImages(reviewNode);
         reviewNode.link.remove();
         rail.replaceChildren();
-        bubbles.clear();
         reviewNode = null;
       }
       el('zoom-links').hidden = true;
@@ -517,11 +556,9 @@
         disposeReviewImages(reviewNode);
         reviewNode.link.remove();
       }
-      bubbles.clear();
       const fig = document.createElement('figure');
       const heading = document.createElement('figcaption');
-      const pair = document.createElement('div');
-      const overview = document.createElement('img');
+      const image = document.createElement('div');
       const lens = document.createElement('img');
       const note = document.createElement('p');
       const confirm = document.createElement('button');
@@ -530,14 +567,14 @@
       const controls = document.createElement('div');
       const link = document.createElementNS('http://www.w3.org/2000/svg','path');
       fig.className = 'zoom-bubble'; fig.dataset.hole = id;
-      pair.className = 'review-images'; overview.className = 'review-overview'; lens.className = 'review-lens';
+      image.className = 'zoom-image'; lens.className = 'review-lens';
       confirm.className = 'confirm-installed'; note.className = 'review-note'; controls.className = 'review-controls';
       heading.textContent = id;
       for (const button of [confirm,retake,next]) button.type = 'button';
-      pair.append(overview,lens); controls.append(retake,next);
-      fig.append(heading,pair,note,confirm,controls); rail.replaceChildren(fig);
+      image.append(lens); controls.append(retake,next);
+      fig.append(image,heading,note,confirm,controls); rail.replaceChildren(fig);
       link.dataset.hole = id; el('zoom-links').append(link);
-      const item = {id:task.id,fig,lens,overview,link,note,confirm,retake,next,loaded:'',generation:task.generation ?? 0};
+      const item = {id:task.id,fig,lens,link,note,confirm,retake,next,loaded:'',generation:task.generation ?? 0};
       confirm.onclick = () => {
         const current = sheet.workflow.review;
         if (item !== reviewNode || current?.id !== task.id || item.confirm.disabled ||
@@ -547,7 +584,7 @@
       };
       retake.onclick = () => action('retake_review',undefined,{task:task.id,snapshot:item.loaded});
       next.onclick = () => action('next_review',undefined,{task:task.id});
-      bubbles.set(id,item); reviewNode=item;
+      reviewNode=item;
       linkGeometry=null;
     }
     const item = reviewNode;
@@ -572,8 +609,8 @@
     const enabled = inView && w.phase==='inspecting';
     const live = inView && ready && task.live && now-item.loadedAt<650;
     item.fig.dataset.tracking = live ? 'live' : item.loaded ? 'held' : 'waiting';
-    item.lens.hidden = item.overview.hidden = !item.loaded;
-    item.lens.alt = tr('孔口近照 ','Hole close-up ')+id; item.overview.alt = tr('带引线的取证画面 ','Overview with guide line ')+id;
+    item.lens.hidden = !item.loaded;
+    item.lens.alt = tr('孔口近照 ','Hole close-up ')+id;
     const note = task.installed ? tr('已确认安装','Installation confirmed') : live
       ? tr('实时跟随 '+id,'Live '+id) : item.loaded
       ? tr('保留上一张画面，对准后自动更新','Last verified view. Reposition to resume live updates.')
@@ -590,28 +627,12 @@
     item.retake.hidden = !ready || task.installed;
     item.next.hidden = !task.next;
     item.retake.disabled = item.next.disabled = busy || !enabled;
-    const point = inView && meta?.side===w.active_side && picture?.stream===w.stream
-      ? meta.points.find(p=>p.id===id) : null;
-    if (point && picture.seq !== item.trackSeq) {
-      item.trackSince = item.lastTracked && now-item.lastTracked < 150 ? item.trackSince : now;
-      item.lastTracked = now;
-      item.trackSeq = picture.seq;
-      item.lastPoint = point;
-      item.lastPatch = references.get(id)?.patch;
-    }
-    const retained = !point && inView && item.lastPoint && now-item.lastTracked<190
-      && sameHole(item.lastPatch,samplePatch(item.lastPoint));
-    if (ready && ((point && now-item.trackSince>=250) || (retained && !el('zoom-links').hidden))) {
-      el('zoom-links').hidden = false;
-      drawZoomConnections([{p:point || item.lastPoint,verdict}]);
-    } else {
-      el('zoom-links').hidden = true;
-      item.link.removeAttribute('d');
-    }
+    renderReviewLink(item,id,w,inView,now);
   }
 
   const zoomResize = new ResizeObserver(() => {linkGeometry=null; renderZoom();});
   for (const id of ['station','camera','bubble-rail','inspection-summary']) zoomResize.observe(el(id));
+  el('inspection-summary').addEventListener('scroll',() => {linkGeometry=null; renderZoom();},{passive:true});
   new MutationObserver(() => {syncCamera();}).observe(el('cam'),{attributes:true,attributeFilter:['data-seq','data-stalled']});
   document.addEventListener('visibilitychange',() => {syncCamera(); renderZoom(); renderPrompt();});
   function inspectionMarkerColor(hole, side) {
