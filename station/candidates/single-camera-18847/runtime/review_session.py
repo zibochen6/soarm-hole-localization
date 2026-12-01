@@ -26,9 +26,7 @@ class Review:
         self.hole = hole
         self.id = uuid4().hex
         self.images = deque(maxlen=64)
-        self.generation = 0
         self.probe = None
-        self.since = float('-inf')
 
     @property
     def image(self):
@@ -37,14 +35,8 @@ class Review:
     def find(self, key):
         return next((image for image in reversed(self.images) if image.id == key), None)
 
-    def retake(self, stamp):
-        self.images.clear()
-        self.generation += 1
-        self.probe = None
-        self.since = stamp
-
     def observe(self, frame, stamp, jpeg, center, width, height):
-        if stamp < self.since or (self.probe and frame <= self.probe[0]):
+        if self.probe and frame <= self.probe[0]:
             return
         previous = self.probe
         self.probe = (frame, stamp, center)

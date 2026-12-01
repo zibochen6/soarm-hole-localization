@@ -103,14 +103,14 @@ class ContinuousProgress(Progress):
     def _transaction(self, *, pause_on_failure=False):
         # No other reader can see provisional state before SQLite exits its transaction.
         with self.lock:
-            since, resume = self.since, self.resume_generation
+            since, resume, review = self.since, self.resume_generation, self.review
             try:
                 with self.db:
                     yield
             except (sqlite3.Error, OSError):
                 if pause_on_failure:
                     self.recording_paused.set()
-                self.since, self.resume_generation = since, resume
+                self.since, self.resume_generation, self.review = since, resume, review
                 self.pause_observations()
                 self.last_classified.clear()
                 self.last_seen = self.last_view = float('-inf')
@@ -226,8 +226,9 @@ class ContinuousProgress(Progress):
 
     def _phase(self, phase):
         if self.phase != phase:
-            if phase not in ('inspecting','passed'):
+            if phase != 'inspecting':
                 self.review = None
+            if phase not in ('inspecting','passed'):
                 self.confirmed_face = None
             self.db.execute('UPDATE cycles SET phase=? WHERE piece=?', (phase,self.state['id']))
             self.db.execute('UPDATE pieces SET revision=revision+1 WHERE id=?', (self.state['id'],))
@@ -404,6 +405,7 @@ class ContinuousProgress(Progress):
             self.db.execute("UPDATE cycles SET phase='archived',successor=?,finished_by=? WHERE piece=?",
                             (new,reason,previous))
         self.pause_observations()
+        self.review = None
         self.epoch += 1
         self.votes.clear()
         self.positions.clear()
@@ -538,6 +540,8 @@ class ContinuousProgress(Progress):
                                 self.stable_commits[h] = dict(at=committed, seq=str(frame), state=row['state'],
                                                               photo=row['photo'], revision=self.state['revision'])
                     self._observe_progress(token, frame, stamp, side, details, sampled)
+                if accepted and self.binary_pilot:
+                    self._advance_review()
                 return accepted
             except (sqlite3.Error, KeyError, TypeError, ValueError, cv2.error):
                 self.votes.clear()
@@ -673,13 +677,18 @@ class ContinuousProgress(Progress):
         return f"{photo}/{self.review_versions.get(hole,0)}"
 
     def _review_scope(self):
-        if self.binary_pilot and self.state and self.phase in ('inspecting','passed'):
+        if self.binary_pilot and self.state and self.phase == 'inspecting' and self.side in CATALOG:
             return self.state['id'], self.stream, self.side
         return None
 
     def _current_review(self):
-        scope = self._review_scope()
-        return self.review if self.review and self.review.scope == scope else None
+        task = self.review
+        if task and task.scope == self._review_scope():
+            decision = self.machine.get(task.hole, {})
+            installed = decision.get('model') == self.versions.get(task.hole) and decision.get('state') == 'installed'
+            if task.hole not in self.manual and not installed:
+                return task
+        return None
 
     def _review_queue(self):
         decisions = self.effective()
@@ -691,35 +700,30 @@ class ContinuousProgress(Progress):
                    and decisions[h].get('reason') not in ('', '正在收集更多清晰原帧', None)]
         return list(dict.fromkeys(missing + guided + unclear))
 
+    def _advance_review(self):
+        # An unresolved task survives visibility gaps. Only a disposition or a
+        # verified change of scope frees that lock.
+        task = self._current_review()
+        if task is None:
+            scope = self._review_scope()
+            queue = self._review_queue() if scope and self.owner is not None and not self.recording_paused.is_set() else []
+            self.review = task = Review(scope, queue[0]) if queue else None
+        return task
+
     def _review_summary(self):
         task = self._current_review()
         if task is None:
             return None
-        installed = task.hole in self.manual or self.effective().get(task.hole, {}).get('state') == 'installed'
         image = task.image
-        return dict(id=task.id, hole=task.hole, generation=task.generation, snapshot=image.id if image else None,
-                    frame=image.frame if image else None, live=bool(image and time.monotonic()-image.stamp <= .45),
-                    installed=installed,
-                    next=any(h != task.hole for h in self._review_queue()))
+        age = time.monotonic()-image.stamp if image else float('inf')
+        valid = 0 <= age <= REVIEW_EVIDENCE_SECONDS
+        return dict(id=task.id, hole=task.hole, snapshot=image.id if valid else None,
+                    frame=image.frame if valid else None, live=valid and age <= .45)
 
     def review_image(self, token):
         with self.lock:
             task = self._current_review()
             return task.find(token) if task else None
-
-    def _change_review(self, data):
-        task = self._current_review()
-        if task is None or data.get('task') != task.id or self.phase != 'inspecting' or self.owner is None:
-            raise Conflict('此孔状态已更新，请核对后再确认。')
-        if data['action'] == 'retake_review':
-            image = task.find(data.get('snapshot'))
-            if image and 0 <= time.monotonic()-image.stamp <= REVIEW_EVIDENCE_SECONDS:
-                task.retake(time.monotonic())
-        else:
-            candidates = [h for h in self._review_queue() if h != task.hole]
-            if candidates:
-                self.review = Review(task.scope, candidates[0])
-        return self.summary()
 
     def _save_review(self, hole, version, evidence):
         task = self._current_review()
@@ -735,7 +739,10 @@ class ContinuousProgress(Progress):
         with self.lock:
             stream, side = meta['stream'], meta['side']
             token = self.token(stream,stamp)
-            if not token or side != self.side or self.phase not in ('inspecting','passed') or meta['keyframe'] is None or meta.get('preview_only'):
+            if not token or side != self.side or self.phase not in ('inspecting','passed'):
+                return
+            task = self._advance_review() if self.binary_pilot and self.phase == 'inspecting' else None
+            if meta['keyframe'] is None or meta.get('preview_only'):
                 return
             frame = int(meta['seq'])
             points = {}
@@ -748,14 +755,8 @@ class ContinuousProgress(Progress):
                 while self.preview_frames and stamp-self.preview_frames[0][3] > PREVIEW_EVIDENCE_SECONDS:
                     self.preview_frames.popleft()
                 self.preview_frames.append((frame,stream,token,stamp,meta['width'],meta['height'],points,jpeg))
-                if self.binary_pilot:
-                    task = self._current_review()
-                    if task is None and self.phase == 'inspecting':
-                        queue = self._review_queue()
-                        if queue:
-                            task = self.review = Review(self._review_scope(), queue[0])
-                    if task and task.hole in points:
-                        task.observe(frame, stamp, jpeg, points[task.hole], meta['width'], meta['height'])
+                if task and task.hole in points:
+                    task.observe(frame, stamp, jpeg, points[task.hole], meta['width'], meta['height'])
 
 
     def _save_preview(self, piece, hole, evidence):
@@ -793,7 +794,7 @@ class ContinuousProgress(Progress):
 
     def change(self, data):
         action = data.get('action')
-        if action not in ('confirm_same_piece','recheck_hole','confirm_installed','confirm_changeover','trial_reset','next_review','retake_review') or type(data.get('piece')) is not int:
+        if action not in ('confirm_same_piece','recheck_hole','confirm_installed','confirm_changeover','trial_reset') or type(data.get('piece')) is not int:
             raise Conflict('无效的工件操作。')
         if data.get('mode', 'formal') != ('binary_pilot' if self.binary_pilot else 'formal'):
             raise Conflict('工位模式已切换，请刷新后核对当前工件。')
@@ -817,9 +818,6 @@ class ContinuousProgress(Progress):
                 raise Conflict('记录暂停，请稍后重试。')
             version = data.get('hole_version')
             evidence = data.get('evidence') if action == 'confirm_installed' else {}
-            if action in ('next_review','retake_review'):
-                self._active(old)
-                return self._change_review(data)
             review_evidence = action == 'confirm_installed' and isinstance(evidence,dict) and evidence.get('kind') == 'review_snapshot'
             key = (old,action,hole,revision)
             if per_hole:
@@ -871,6 +869,8 @@ class ContinuousProgress(Progress):
                 self.db.execute('UPDATE pieces SET revision=revision+1 WHERE id=?',(old,))
                 self._load()
                 self._update_inspection_result()
+                if self.binary_pilot:
+                    self._advance_review()
             elif action == 'recheck_hole':
                 manual = self.manual.get(hole)
                 if self.phase not in ('inspecting','passed') or (not manual and self.effective().get(hole,{}).get('state') != 'installed'):

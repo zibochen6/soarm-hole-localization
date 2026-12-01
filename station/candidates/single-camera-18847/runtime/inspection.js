@@ -74,7 +74,7 @@
   let resetTarget = null;
   let pollTimer, pollDue = 0, eventSource;
   let liveUntil = 0, cameraStream = null, cameraChangedAt = 0, lastSheetRequest = -1;
-  let statusExpiry, counts = null, zoomSubject = '', promptSide = null, offeredTurn = null;
+  let statusExpiry, counts = null, promptSide = null, offeredTurn = null;
   const RESULT_FRESH_MS = 1500;
   const emptyPhases = new Set(['waiting', 'trial_ready', 'await_entry']);
   const hasWorkpiece = () => Boolean(sheet?.piece && !emptyPhases.has(sheet.workflow.phase) && !sheet.workflow.auto_handoff);
@@ -121,6 +121,7 @@
     cameraChangedAt = performance.now();
     renderConnection();
     renderPrompt();
+    renderZoom();
     if (next && !recording && pollDue) schedulePoll(0);
   }
   function renderConnection() {
@@ -154,6 +155,14 @@
     if (/曝|反光/.test(reason)) return tr('请稍微倾斜工件，避开孔口反光','Tilt slightly to move the reflection off the hole');
     if (/模糊|清晰度/.test(reason)) return tr('请放稳工件，让镜头看清孔口','Set the arm down and hold it still');
     return tr('请将这个孔正对镜头并停稳','Face this hole toward the camera and hold still');
+  }
+  function activeReview() {
+    const w = sheet?.workflow, task = w?.review;
+    if (online && task && hasWorkpiece() && w.phase === 'inspecting' && !w.recording_paused
+        && (recording || cameraStream === w.stream) && state(task.hole) !== 'installed'
+        && (!w.active_side || task.hole.startsWith(w.active_side))
+        && (!w.face || task.hole.startsWith(w.face.side))) return task;
+    return null;
   }
   function stationInstruction(frameSide) {
     const message = (kind, title, note = '', hole = '') => ({kind,title,note,hole});
@@ -194,7 +203,8 @@
 
     // A held close-up may stay on screen during a brief tracking loss. Only a
     // paired camera frame can tell the worker that the side in view is finished.
-    const side = frameSide || w.face?.side || w.active_side || w.review?.hole[0];
+    const review = pilot ? activeReview() : null;
+    const side = frameSide || w.face?.side || w.active_side || review?.hole[0];
     if (!side) return message('align',tr('请将任一面朝向相机','Face either side toward the camera'));
     const holes = sheet.catalog[side];
     const remaining = holes.filter(h=>state(h)!=='installed');
@@ -217,12 +227,14 @@
     const missing = remaining.filter(h=>state(h)==='missing');
     const unclear = remaining.filter(h=>needsReview(h) && (pilot || w.approved.includes(h)));
     const guidance = activeGuidance(side);
-    const hole = (remaining.includes(w.review?.hole) ? w.review.hole : '') || nearest(missing) || guidance?.hole || nearest(unclear);
+    const hole = pilot ? review?.hole : nearest(missing) || guidance?.hole || nearest(unclear);
     if (hole) {
       const absent = state(hole)==='missing';
       const title = hole+' '+(absent ? (pilot ? tr('可能缺螺丝','may be missing a screw') : tr('缺螺丝','is missing a screw')) : tr('看不清','needs a clearer view'));
-      let note = absent ? tr('核对孔口，补装后重拍近照','Check the hole and retake the photo after fitting.') : tr('请调整角度，让孔口朝向相机','Tilt the hole toward the camera');
-      if (hole!==zoomSubject && visible.size && !visible.has(hole)) note=tr('请让这个孔进入画面','Bring this hole into view');
+      let note = absent ? tr('核对孔口，补装后请将孔口朝向相机','Check the hole. After fitting, face it toward the camera.')
+        : tr('请调整角度，让孔口朝向相机','Tilt the hole toward the camera');
+      if ((!pilot && visible.size && !visible.has(hole)) || (review && !review.snapshot))
+        note=tr('请让这个孔对准相机','Face this hole toward the camera');
       if (!absent && guidance?.hole===hole) note=guidanceAction(guidance.reason);
       return message(absent?'missing':'review',title,note,hole);
     }
@@ -240,6 +252,7 @@
     const {kind,title,note,hole} = stationInstruction(side);
     const station = el('station');
     if (station.dataset.state!==kind) station.dataset.state=kind;
+    if (el('guide').textContent !== title || el('guide-note').textContent !== note) linkGeometry=null;
     text('guide',title);
     text('guide-note',note);
     el('guide-note').hidden=!note;
@@ -399,7 +412,7 @@
       el(id).value=yes[side];
     }
     if (!active && el('faces').childElementCount) { el('faces').replaceChildren(); detailsKey=''; }
-    paint(); renderPrompt();
+    renderPrompt(); paint();
     renderDetails(); updatePhoto(); renderTrialReset();
   }
   const originalPaint = paint;
@@ -417,7 +430,7 @@
     if (!linkGeometry) {
       const station = el('station').getBoundingClientRect();
       const camera = el('camera').getBoundingClientRect();
-      const lens = item.lens.getBoundingClientRect();
+      const lens = item.image.getBoundingClientRect();
       const summary = el('inspection-summary').getBoundingClientRect();
       const top = Math.max(lens.top,summary.top), bottom = Math.min(lens.bottom,summary.bottom);
       if ((!horizontal && document.documentElement.dataset.stationView==='holes')
@@ -508,10 +521,8 @@
       url=URL.createObjectURL(new Blob([data.slice(4,4+cropLength)],{type:'image/png'}));
       crop.src=url;
       await crop.decode();
-      const current = sheet?.workflow.review;
-      if (request.signal.aborted || reviewNode!==item || current?.id!==task.id ||
-          (current.generation ?? 0)!==item.generation || item.generation!==(task.generation ?? 0) ||
-          (item.loadedGeneration===item.generation && Number(item.fig.dataset.frame)>=task.frame)) return;
+      if (request.signal.aborted || reviewNode!==item || activeReview()?.id!==task.id ||
+          Number(item.fig.dataset.frame)>=task.frame) return;
       crop.className=item.lens.className;
       item.lens.replaceWith(crop);
       if (!item.loaded) linkGeometry=null;
@@ -520,7 +531,6 @@
       item.url=url;
       url=null;
       item.loaded=task.snapshot;
-      item.loadedGeneration=item.generation;
       item.loadedAt=performance.now();
       item.validUntil=requestedAt+Math.max(0,remaining-250);
       item.fig.dataset.frame=task.frame;
@@ -534,100 +544,62 @@
   }
 
   function renderZoom() {
-    const w = sheet?.workflow;
-    const task = w?.review;
-    const hasTask = task && ['inspecting','passed'].includes(w.phase);
+    const task = activeReview();
     const rail = el('bubble-rail');
-    el('zoom-work').hidden = rail.hidden = !hasTask;
-    if (!hasTask) {
-      if (reviewNode) {
-        disposeReviewImages(reviewNode);
-        reviewNode.link.remove();
-        rail.replaceChildren();
-        reviewNode = null;
-      }
+    el('zoom-work').hidden = rail.hidden = !task;
+    if (reviewNode && reviewNode.id!==task?.id) {
+      disposeReviewImages(reviewNode);
+      reviewNode.link.remove();
+      rail.replaceChildren();
+      reviewNode = null;
+      linkGeometry = null;
+    }
+    if (!task) {
       el('zoom-links').toggleAttribute('hidden',true);
-      pinned = zoomSubject = '';
+      pinned = '';
       return;
     }
-    const id = pinned = zoomSubject = task.hole;
-    if (reviewNode?.id !== task.id) {
-      if (reviewNode) {
-        disposeReviewImages(reviewNode);
-        reviewNode.link.remove();
-      }
+    const id = pinned = task.hole;
+    if (!reviewNode) {
       const fig = document.createElement('figure');
-      const heading = document.createElement('figcaption');
       const image = document.createElement('div');
       const lens = document.createElement('img');
-      const note = document.createElement('p');
       const confirm = document.createElement('button');
-      const retake = document.createElement('button');
-      const next = document.createElement('button');
-      const controls = document.createElement('div');
       const link = document.createElementNS('http://www.w3.org/2000/svg','path');
       fig.className = 'zoom-bubble'; fig.dataset.hole = id;
       image.className = 'zoom-image'; lens.className = 'review-lens';
-      confirm.className = 'confirm-installed'; note.className = 'review-note'; controls.className = 'review-controls';
-      heading.textContent = id;
-      for (const button of [confirm,retake,next]) button.type = 'button';
-      image.append(lens); controls.append(retake,next);
-      fig.append(image,heading,note,confirm,controls); rail.replaceChildren(fig);
+      confirm.className = 'confirm-installed'; confirm.type = 'button';
+      image.append(lens); fig.append(image,confirm); rail.replaceChildren(fig);
       link.dataset.hole = id; el('zoom-links').append(link);
-      const item = {id:task.id,fig,lens,link,note,confirm,retake,next,loaded:'',generation:task.generation ?? 0};
+      const item = {id:task.id,fig,image,lens,link,confirm,loaded:''};
       confirm.onclick = () => {
-        const current = sheet.workflow.review;
-        if (item !== reviewNode || current?.id !== task.id || item.confirm.disabled ||
-            !item.loaded || item.loadedGeneration!==(current.generation ?? 0) || performance.now()>=item.validUntil) return;
+        if (item !== reviewNode || activeReview()?.id !== item.id || item.confirm.disabled ||
+            !item.loaded || performance.now()>=item.validUntil) return;
         action('confirm_installed',id,{hole_version:'review/'+item.loaded,
-          evidence:{kind:'review_snapshot',task:task.id,snapshot:item.loaded}});
+          evidence:{kind:'review_snapshot',task:item.id,snapshot:item.loaded}});
       };
-      retake.onclick = () => action('retake_review',undefined,{task:task.id,snapshot:item.loaded});
-      next.onclick = () => action('next_review',undefined,{task:task.id});
       reviewNode=item;
-      linkGeometry=null;
     }
     const item = reviewNode;
     const verdict = zoomVerdict(id);
     item.fig.dataset.state = item.link.dataset.state = verdict;
-    const generation = task.generation ?? 0;
-    if (generation > item.generation) {
-      item.generation=generation;
-      item.request?.abort();
-      item.request=null;
-      item.retryAt=0;
-    }
     const now = performance.now();
-    if (generation===item.generation && task.snapshot && !item.request
-        && (item.loadedGeneration!==generation || Number(item.fig.dataset.frame)<task.frame)
+    if (task.snapshot && !item.request
+        && (!item.loaded || Number(item.fig.dataset.frame)<task.frame)
         && now>=(item.retryAt || 0)) {
       void refreshReviewImage(item,task);
     }
-    const ready = Boolean(task.snapshot && item.loaded && generation===item.loadedGeneration &&
-                          now<item.validUntil);
-    const inView = online && cameraSource()===w.stream && !document.hidden && !w.recording_paused;
-    const enabled = inView && w.phase==='inspecting';
+    const ready = Boolean(task.snapshot && item.loaded && now<item.validUntil);
+    const inView = cameraSource()===sheet.workflow.stream && !document.hidden;
     const live = inView && ready && task.live && now-item.loadedAt<650;
     item.fig.dataset.tracking = live ? 'live' : item.loaded ? 'held' : 'waiting';
     item.lens.hidden = !item.loaded;
     item.lens.alt = tr('孔口近照 ','Hole close-up ')+id;
-    const note = task.installed ? tr('已确认安装','Installation confirmed') : live
-      ? tr('实时跟随 '+id,'Live '+id) : item.loaded
-      ? tr('保留上一张画面，对准后自动更新','Last verified view. Reposition to resume live updates.')
-      : tr('请让孔口朝向镜头，避开反光','Face the hole toward the camera and avoid reflections');
-    if (item.note.textContent!==note) item.note.textContent=note;
-    item.confirm.hidden = task.installed;
-    item.confirm.disabled = busy || !enabled || !ready;
+    item.confirm.disabled = busy || !inView || !ready;
     const label = tr('确认已安装','Confirm installed');
     if (item.confirm.textContent!==label) item.confirm.textContent=label;
     if (item.confirm.getAttribute('aria-label') !== label+' · '+id) item.confirm.setAttribute('aria-label',label+' · '+id);
-    const retake = tr('重拍近照','Retake photo'), next = tr('下一孔','Next hole');
-    if (item.retake.textContent !== retake) item.retake.textContent=retake;
-    if (item.next.textContent !== next) item.next.textContent=next;
-    item.retake.hidden = !ready || task.installed;
-    item.next.hidden = !task.next;
-    item.retake.disabled = item.next.disabled = busy || !enabled;
-    renderReviewLink(item,id,w,inView,now);
+    renderReviewLink(item,id,sheet.workflow,inView,now);
   }
 
   const zoomResize = new ResizeObserver(() => {linkGeometry=null; renderZoom();});
@@ -643,10 +615,10 @@
     return '#ffe780';
   }
   paint = function() {
-    renderZoom();
     expireDebugFrame();
     const side=currentFrameSide();
     if (side!==promptSide) renderPrompt(side);
+    renderZoom();
     const focused = pinned || focus;
 
     const sample=currentLiveSample();
