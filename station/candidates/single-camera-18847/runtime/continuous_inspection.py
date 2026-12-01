@@ -8,7 +8,7 @@ import sqlite3
 import threading
 import time
 
-from review_session import Review
+from review_session import REVIEW_EVIDENCE_SECONDS, Review
 
 import cv2
 import numpy as np
@@ -673,24 +673,25 @@ class ContinuousProgress(Progress):
         if task is None:
             return None
         installed = task.hole in self.manual or self.effective().get(task.hole, {}).get('state') == 'installed'
-        return dict(id=task.id, hole=task.hole, snapshot=task.image.id if task.image else None,
-                    frame=task.image.frame if task.image else None, installed=installed,
+        image = task.image
+        return dict(id=task.id, hole=task.hole, generation=task.generation, snapshot=image.id if image else None,
+                    frame=image.frame if image else None, live=bool(image and time.monotonic()-image.stamp <= .45),
+                    installed=installed,
                     next=any(h != task.hole for h in self._review_queue()))
 
-    def review_image(self, token, overview=False):
+    def review_image(self, token):
         with self.lock:
             task = self._current_review()
-            if task and task.image and token == task.image.id:
-                return task.image.overview if overview else task.image.crop
-            return None
+            return task.find(token) if task else None
 
     def _change_review(self, data):
         task = self._current_review()
         if task is None or data.get('task') != task.id or self.phase != 'inspecting' or self.owner is None:
             raise Conflict('此孔状态已更新，请核对后再确认。')
         if data['action'] == 'retake_review':
-            if task.image and data.get('snapshot') == task.image.id:
-                task.image = task.probe = None
+            image = task.find(data.get('snapshot'))
+            if image and 0 <= time.monotonic()-image.stamp <= REVIEW_EVIDENCE_SECONDS:
+                task.retake(time.monotonic())
         else:
             candidates = [h for h in self._review_queue() if h != task.hole]
             if candidates:
@@ -699,11 +700,11 @@ class ContinuousProgress(Progress):
 
     def _save_review(self, hole, version, evidence):
         task = self._current_review()
-        if (self.owner is None or not task or not task.image or task.hole != hole or evidence.get('task') != task.id
-                or evidence.get('snapshot') != task.image.id or version != 'review/'+task.image.id
-                or not 0 <= time.monotonic()-self.last_seen <= .65):
+        frame = task.find(evidence.get('snapshot')) if task else None
+        if (self.owner is None or not frame or task.hole != hole or evidence.get('task') != task.id
+                or version != 'review/'+frame.id or not 0 <= time.monotonic()-self.last_seen <= .65
+                or not 0 <= time.monotonic()-frame.stamp <= REVIEW_EVIDENCE_SECONDS):
             raise Conflict('同帧图像已失效，请对准此孔重试。')
-        frame = task.image
         return self.db.execute('INSERT INTO photos(piece,hole,stream,frame,jpeg) VALUES (?,?,?,?,?)',
                                (self.owner,hole,self.stream,frame.frame,frame.crop)).lastrowid
 
@@ -711,7 +712,7 @@ class ContinuousProgress(Progress):
         with self.lock:
             stream, side = meta['stream'], meta['side']
             token = self.token(stream,stamp)
-            if not token or side != self.side or self.phase != 'inspecting' or meta['keyframe'] is None:
+            if not token or side != self.side or self.phase not in ('inspecting','passed') or meta['keyframe'] is None:
                 return
             frame = int(meta['seq'])
             points = {}
@@ -726,12 +727,12 @@ class ContinuousProgress(Progress):
                 self.preview_frames.append((frame,stream,token,stamp,meta['width'],meta['height'],points,jpeg))
                 if self.binary_pilot:
                     task = self._current_review()
-                    if task is None:
+                    if task is None and self.phase == 'inspecting':
                         queue = self._review_queue()
                         if queue:
                             task = self.review = Review(self._review_scope(), queue[0])
-                    if task and task.hole in points and not task.image:
-                        task.observe(frame, jpeg, points[task.hole], meta['width'], meta['height'])
+                    if task and task.hole in points:
+                        task.observe(frame, stamp, jpeg, points[task.hole], meta['width'], meta['height'])
 
 
     def _save_preview(self, piece, hole, evidence):

@@ -1,4 +1,5 @@
-"""A review task owns one hole and one immutable camera exposure."""
+"""A review task owns one hole and a short history of its verified images."""
+from collections import deque
 from dataclasses import dataclass
 from math import dist
 from uuid import uuid4
@@ -7,10 +8,14 @@ import cv2
 import numpy as np
 
 
+REVIEW_EVIDENCE_SECONDS = 5
+
+
 @dataclass(frozen=True)
 class ReviewImage:
     id: str
     frame: int
+    stamp: float
     crop: bytes
     overview: bytes
 
@@ -20,16 +25,34 @@ class Review:
         self.scope = scope
         self.hole = hole
         self.id = uuid4().hex
-        self.image = None
+        self.images = deque(maxlen=64)
+        self.generation = 0
         self.probe = None
+        self.since = float('-inf')
 
-    def observe(self, frame, jpeg, center, width, height):
-        if self.image:
+    @property
+    def image(self):
+        return self.images[-1] if self.images else None
+
+    def find(self, key):
+        return next((image for image in reversed(self.images) if image.id == key), None)
+
+    def retake(self, stamp):
+        self.images.clear()
+        self.generation += 1
+        self.probe = None
+        self.since = stamp
+
+    def observe(self, frame, stamp, jpeg, center, width, height):
+        if stamp < self.since or (self.probe and frame <= self.probe[0]):
             return
         previous = self.probe
-        if previous is None or frame > previous[0]:
-            self.probe = (frame, center)
-        if previous is None or frame <= previous[0] or dist(center, previous[1]) > 3:
+        self.probe = (frame, stamp, center)
+        latest = self.image
+        if latest and stamp-latest.stamp < .10:
+            return
+        if latest is None and (previous is None or stamp-previous[1] > .35
+                               or dist(center, previous[2]) > 12):
             return
         x, y = center
         if not (24 <= x <= width-24 and 16 <= y <= height-16):
@@ -50,4 +73,4 @@ class Review:
         ok, detail = cv2.imencode('.png', crop)
         ready, context = cv2.imencode('.jpg', overview)
         if ok and ready:
-            self.image = ReviewImage(uuid4().hex, frame, detail.tobytes(), context.tobytes())
+            self.images.append(ReviewImage(uuid4().hex, frame, stamp, detail.tobytes(), context.tobytes()))

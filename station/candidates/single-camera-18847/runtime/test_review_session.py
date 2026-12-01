@@ -38,19 +38,25 @@ class LockedReview(TestCase):
         for i in range(1,6):
             first = frame(i,[('R17',59.5)],'R17')
         self.assertEqual(first['hole'],'R17')
-        old_image = store.review_image(first['snapshot'])
+        old_image = store.review_image(first['snapshot']).crop
         self.assertIsNotNone(old_image)
+        current = first
         for i in range(6,36):
+            last = current
             current = frame(i,[('R22',70.5)] + ([('R17',38.5)] if i%3==0 else []),
                             'R22' if i<12 else None)
-            self.assertEqual((current['id'],current['hole'],current['snapshot'],current['frame']),
-                             (first['id'],'R17',first['snapshot'],first['frame']))
+            self.assertEqual((current['id'],current['hole']),(first['id'],'R17'))
+            self.assertEqual(current['frame'],i if i%3==0 else last['frame'])
+        self.assertNotEqual(first['snapshot'],current['snapshot'])
+        self.assertNotEqual(old_image,store.review_image(current['snapshot']).crop)
 
         def request(review,hole):
             return dict(action='confirm_installed',piece=1,mode='binary_pilot',hole=hole,
                         revision=store.state['revision'],hole_version='review/'+review['snapshot'],
                         evidence=dict(kind='review_snapshot',task=review['id'],snapshot=review['snapshot']))
 
+        # A valid image the operator still sees remains usable after newer
+        # frames arrive. Stale follow-ups and another hole cannot use it.
         proof = request(first,'R17')
         store.pause_observations()
         self.assertEqual(store.summary()['workflow']['review']['id'],first['id'])
@@ -78,7 +84,11 @@ class LockedReview(TestCase):
         frame(38,[('R22',70.5)])
         third = frame(39,[('R22',70.5)])
         self.assertNotEqual(third['snapshot'],second['snapshot'])
-        frame(40,[('L20',59.5)],side='L')
+        frame(81,[('R22',70.5)])
+        with self.assertRaises(Conflict):
+            store.change(request(third,'R22'))
+        self.assertEqual(store.summary()['workflow']['review']['id'],third['id'])
+        frame(82,[('L20',59.5)],side='L')
         self.assertIsNone(store.review_image(third['snapshot']))
         with self.assertRaises(Conflict):
             store.change(request(third,'R22'))

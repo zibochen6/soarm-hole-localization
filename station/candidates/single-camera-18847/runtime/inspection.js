@@ -439,6 +439,53 @@
     }
   }
 
+  function disposeReviewImages(item) {
+    item.request?.abort();
+    for (const url of item.urls || []) URL.revokeObjectURL(url);
+  }
+
+  async function refreshReviewImage(item, task) {
+    const request = new AbortController();
+    item.request = request;
+    const requestedAt = performance.now();
+    const urls = [];
+    try {
+      const path = '/api/inspection/review-image?view=pair&id='+encodeURIComponent(task.snapshot);
+      const response = await fetch(path,{cache:'no-store',signal:AbortSignal.any([request.signal,AbortSignal.timeout(1600)])});
+      if (!response.ok) throw Error('review image');
+      const remaining = Number(response.headers.get('X-Review-Remaining-Ms'));
+      const data = await response.arrayBuffer();
+      const cropLength = new DataView(data).getUint32(0);
+      if (!cropLength || 4+cropLength >= data.byteLength) throw Error('review image sizes');
+      const crop = new Image(), overview = new Image();
+      urls.push(URL.createObjectURL(new Blob([data.slice(4,4+cropLength)],{type:'image/png'})),
+                URL.createObjectURL(new Blob([data.slice(4+cropLength)],{type:'image/jpeg'})));
+      crop.src=urls[0]; overview.src=urls[1];
+      await Promise.all([crop.decode(),overview.decode()]);
+      const current = sheet?.workflow.review;
+      if (request.signal.aborted || reviewNode!==item || current?.id!==task.id ||
+          (current.generation ?? 0)!==item.generation || item.generation!==(task.generation ?? 0) ||
+          (item.loadedGeneration===item.generation && Number(item.fig.dataset.frame)>=task.frame)) return;
+      crop.className=item.lens.className; overview.className=item.overview.className;
+      item.lens.replaceWith(crop); item.overview.replaceWith(overview);
+      if (!item.loaded) linkGeometry=null;
+      item.lens=crop; item.overview=overview;
+      for (const url of item.urls || []) URL.revokeObjectURL(url);
+      item.urls=urls.splice(0);
+      item.loaded=task.snapshot;
+      item.loadedGeneration=item.generation;
+      item.loadedAt=performance.now();
+      item.validUntil=requestedAt+Math.max(0,remaining-250);
+      item.fig.dataset.frame=task.frame;
+    } catch {
+      if (!request.signal.aborted) item.retryAt=performance.now()+160;
+    } finally {
+      for (const url of urls) URL.revokeObjectURL(url);
+      if (item.request===request) item.request=null;
+      if (reviewNode===item) renderZoom();
+    }
+  }
+
   function renderZoom() {
     const w = sheet?.workflow;
     const task = w?.review;
@@ -447,6 +494,7 @@
     el('zoom-work').hidden = rail.hidden = !hasTask;
     if (!hasTask) {
       if (reviewNode) {
+        disposeReviewImages(reviewNode);
         reviewNode.link.remove();
         rail.replaceChildren();
         bubbles.clear();
@@ -458,7 +506,10 @@
     }
     const id = pinned = zoomSubject = task.hole;
     if (reviewNode?.id !== task.id) {
-      reviewNode?.link.remove();
+      if (reviewNode) {
+        disposeReviewImages(reviewNode);
+        reviewNode.link.remove();
+      }
       bubbles.clear();
       const fig = document.createElement('figure');
       const heading = document.createElement('figcaption');
@@ -479,10 +530,11 @@
       pair.append(overview,lens); controls.append(retake,next);
       fig.append(heading,pair,note,confirm,controls); rail.replaceChildren(fig);
       link.dataset.hole = id; el('zoom-links').append(link);
-      const item = {id:task.id,fig,lens,overview,link,note,confirm,retake,next,loaded:''};
+      const item = {id:task.id,fig,lens,overview,link,note,confirm,retake,next,loaded:'',generation:task.generation ?? 0};
       confirm.onclick = () => {
         const current = sheet.workflow.review;
-        if (item !== reviewNode || current?.id !== task.id || !item.loaded || item.loaded !== current.snapshot) return;
+        if (item !== reviewNode || current?.id !== task.id || item.confirm.disabled ||
+            !item.loaded || item.loadedGeneration!==(current.generation ?? 0) || performance.now()>=item.validUntil) return;
         action('confirm_installed',id,{hole_version:'review/'+item.loaded,
           evidence:{kind:'review_snapshot',task:task.id,snapshot:item.loaded}});
       };
@@ -494,29 +546,30 @@
     const item = reviewNode;
     const verdict = zoomVerdict(id);
     item.fig.dataset.state = item.link.dataset.state = verdict;
-    if (task.snapshot && task.snapshot !== item.requested) {
-      item.requested = task.snapshot;
-      const snapshot = task.snapshot;
-      const base = '/api/inspection/review-image?id='+encodeURIComponent(snapshot);
-      const crop = new Image(), overview = new Image();
-      crop.src=base; overview.src=base+'&view=overview';
-      Promise.all([crop.decode(),overview.decode()]).then(() => {
-        if (reviewNode !== item || sheet?.workflow.review?.snapshot !== snapshot) return;
-        item.lens.src=crop.src; item.overview.src=overview.src;
-        item.loaded=snapshot; item.fig.dataset.frame=task.frame;
-        linkGeometry=null;
-        renderZoom();
-      }).catch(() => {
-        if (reviewNode===item && item.requested===snapshot) item.requested='';
-      });
+    const generation = task.generation ?? 0;
+    if (generation > item.generation) {
+      item.generation=generation;
+      item.request?.abort();
+      item.request=null;
+      item.retryAt=0;
     }
-    const ready = Boolean(task.snapshot && item.loaded===task.snapshot);
-    const enabled = online && cameraSource()===w.stream && !document.hidden && !w.recording_paused && w.phase==='inspecting';
-    item.fig.dataset.tracking = ready ? 'snapshot' : 'waiting';
+    const now = performance.now();
+    if (generation===item.generation && task.snapshot && !item.request
+        && (item.loadedGeneration!==generation || Number(item.fig.dataset.frame)<task.frame)
+        && now>=(item.retryAt || 0)) {
+      void refreshReviewImage(item,task);
+    }
+    const ready = Boolean(task.snapshot && item.loaded && generation===item.loadedGeneration &&
+                          now<item.validUntil);
+    const inView = online && cameraSource()===w.stream && !document.hidden && !w.recording_paused;
+    const enabled = inView && w.phase==='inspecting';
+    const live = inView && ready && task.live && now-item.loadedAt<650;
+    item.fig.dataset.tracking = live ? 'live' : item.loaded ? 'held' : 'waiting';
     item.lens.hidden = item.overview.hidden = !item.loaded;
     item.lens.alt = tr('孔口近照 ','Hole close-up ')+id; item.overview.alt = tr('带引线的取证画面 ','Overview with guide line ')+id;
-    const note = task.installed ? tr('已确认安装','Installation confirmed') : ready
-      ? tr('核对这张近照，补装后请重拍','Verify this photo. Retake it after fitting a screw.')
+    const note = task.installed ? tr('已确认安装','Installation confirmed') : live
+      ? tr('实时跟随 '+id,'Live '+id) : item.loaded
+      ? tr('保留上一张画面，对准后自动更新','Last verified view. Reposition to resume live updates.')
       : tr('请让孔口朝向镜头，避开反光','Face the hole toward the camera and avoid reflections');
     if (item.note.textContent!==note) item.note.textContent=note;
     item.confirm.hidden = task.installed;
@@ -527,11 +580,10 @@
     const retake = tr('重拍近照','Retake photo'), next = tr('下一孔','Next hole');
     if (item.retake.textContent !== retake) item.retake.textContent=retake;
     if (item.next.textContent !== next) item.next.textContent=next;
-    item.retake.hidden = !item.loaded || task.installed;
+    item.retake.hidden = !ready || task.installed;
     item.next.hidden = !task.next;
     item.retake.disabled = item.next.disabled = busy || !enabled;
-    const now = performance.now();
-    const point = enabled && meta?.side===w.active_side && picture?.stream===w.stream
+    const point = inView && meta?.side===w.active_side && picture?.stream===w.stream
       ? meta.points.find(p=>p.id===id) : null;
     if (point && picture.seq !== item.trackSeq) {
       item.trackSince = item.lastTracked && now-item.lastTracked < 150 ? item.trackSince : now;
@@ -540,7 +592,7 @@
       item.lastPoint = point;
       item.lastPatch = references.get(id)?.patch;
     }
-    const retained = !point && enabled && item.lastPoint && now-item.lastTracked<190
+    const retained = !point && inView && item.lastPoint && now-item.lastTracked<190
       && sameHole(item.lastPatch,samplePatch(item.lastPoint));
     if (ready && ((point && now-item.trackSince>=250) || (retained && !el('zoom-links').hidden))) {
       el('zoom-links').hidden = false;

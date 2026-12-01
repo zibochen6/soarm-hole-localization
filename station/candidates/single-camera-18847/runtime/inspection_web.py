@@ -7,6 +7,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from inspection_progress import Conflict, ROOT
+from review_session import REVIEW_EVIDENCE_SECONDS
 
 
 def preview_script(path):
@@ -56,11 +57,18 @@ class InspectionRoutes:
             return self.json_response(200,self.inspection_summary(url.query == 'timing=1'))
         if url.path == '/api/inspection/review-image':
             args = parse_qs(url.query)
-            overview = args.get('view') == ['overview']
-            image = self.server.progress.review_image(args.get('id', [None])[0], overview)
-            if image:
-                return self.image_response('image/jpeg' if overview else 'image/png',image,{})
-            return self.send_error(404)
+            image = self.server.progress.review_image(args.get('id', [None])[0])
+            if image is None:
+                return self.send_error(404)
+            view = args.get('view', ['crop'])[0]
+            if view == 'pair':
+                payload = struct.pack('!I',len(image.crop)) + image.crop + image.overview
+                remaining = max(0,round(1000*(REVIEW_EVIDENCE_SECONDS-(time.monotonic()-image.stamp))))
+                return self.image_response('application/octet-stream',payload,{'X-Review-Remaining-Ms':str(remaining)})
+            if view == 'overview':
+                return self.image_response('image/jpeg',image.overview,{})
+            return self.image_response('image/png',image.crop,{})
+
         if url.path == '/api/inspection/photo':
             args = parse_qs(url.query)
             if 'mode' in args and args['mode'][0] != ('binary_pilot' if self.server.progress.binary_pilot else 'formal'):
