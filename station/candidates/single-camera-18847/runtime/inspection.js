@@ -74,7 +74,7 @@
   let resetTarget = null;
   let pollTimer, pollDue = 0, eventSource;
   let liveUntil = 0, cameraStream = null, cameraChangedAt = 0, lastSheetRequest = -1;
-  let statusExpiry, counts = null, zoomSubject = '', promptSide = null;
+  let statusExpiry, counts = null, zoomSubject = '', promptSide = null, offeredTurn = null;
   const RESULT_FRESH_MS = 1500;
   const emptyPhases = new Set(['waiting', 'trial_ready', 'await_entry']);
   const hasWorkpiece = () => Boolean(sheet?.piece && !emptyPhases.has(sheet.workflow.phase) && !sheet.workflow.auto_handoff);
@@ -139,7 +139,7 @@
         || w.active_from==null || !Number.isFinite(capturedAt) || capturedAt<w.active_from
         || performance.now()-lastVideoAt>=CAMERA_TIMEOUT_MS) return null;
     const detection=exactDetection(picture);
-    return detection && detection.side!==side ? null : side;
+    return detection?.preview_only || meta.preview_only || (detection && detection.side!==side) ? null : side;
   }
   function activeGuidance(side) {
     const w=sheet?.workflow, g=w?.guidance;
@@ -194,24 +194,29 @@
 
     // A held close-up may stay on screen during a brief tracking loss. Only a
     // paired camera frame can tell the worker that the side in view is finished.
-    const side = frameSide || w.review?.hole[0];
-    if (!side) return message('align', w.active_side ? tr('正在识别检查面','Locating the side in view') :
-      tr('请将任一面朝向相机','Face either side toward the camera'));
+    const side = frameSide || w.face?.side || w.active_side || w.review?.hole[0];
+    if (!side) return message('align',tr('请将任一面朝向相机','Face either side toward the camera'));
     const holes = sheet.catalog[side];
     const remaining = holes.filter(h=>state(h)!=='installed');
     const progress = yes[side]+' / '+holes.length;
-    if (frameSide && !remaining.length) {
+    if (!remaining.length) {
+      const turn = [sheet.piece.id,w.stream,side,w.face?.since ?? w.active_from].join('/');
+      if (!freshResult || !w.face?.current) offeredTurn=null;
+      if (frameSide && freshResult) offeredTurn=turn;
       if (!freshResult) return message('hold', tr('正在核对本面结果','Verifying this side'));
+      if (offeredTurn!==turn) return message('scan',tr(faceName(side)+'已确认',side==='L'?'Left side confirmed':'Right side confirmed'),
+        tr('请保持这一面朝向相机','Keep this side toward the camera'));
       const next = side==='L' ? 'R' : 'L';
       return message('turn', tr('请翻到'+faceName(next),'Turn to the '+faceName(next)),
         tr(faceName(side)+' '+progress+' 孔已确认', (side==='L'?'Left':'Right')+' side · '+progress+' confirmed'));
     }
 
-    const visible = new Set(frameSide ? meta?.points?.map(p=>p.id) : []);
+    offeredTurn=null;
+    const visible = new Set(meta?.side===side && picture?.stream===w.stream ? meta.points.map(p=>p.id) : []);
     const nearest = ids => ids.find(h=>visible.has(h)) || ids[0];
     const missing = remaining.filter(h=>state(h)==='missing');
     const unclear = remaining.filter(h=>needsReview(h) && (pilot || w.approved.includes(h)));
-    const guidance = activeGuidance(frameSide);
+    const guidance = activeGuidance(side);
     const hole = (remaining.includes(w.review?.hole) ? w.review.hole : '') || nearest(missing) || guidance?.hole || nearest(unclear);
     if (hole) {
       const absent = state(hole)==='missing';
@@ -221,8 +226,10 @@
       if (!absent && guidance?.hole===hole) note=guidanceAction(guidance.reason);
       return message(absent?'missing':'review',title,note,hole);
     }
-    const note = tr('本面已确认 ','Confirmed on this side · ')+progress;
-    if (remaining.length===1 && !visible.has(remaining[0])) {
+    const count = tr('本面已确认 ','Confirmed on this side · ')+progress;
+    const note = w.face && !w.face.current
+      ? count+' · '+tr('请保持这一面朝向相机','Keep this side toward the camera') : count;
+    if (remaining.length===1 && w.face && !w.face.current && !visible.has(remaining[0])) {
       const h = remaining[0];
       return message('align', tr('请让 '+h+' 朝向镜头','Point '+h+' at the camera'),note,h);
     }
@@ -626,10 +633,12 @@
     const w=sheet?.workflow;
     // The preview renderer has already checked retained markers on this image.
     // A brief pairing gap can preserve their colors, while turn/pass still uses currentFrameSide().
-    const trackedSide = w?.active_side && cameraStream===w.stream && picture?.seq===meta?.seq
-      && picture?.stream===w.stream && Number(picture.arrival)>=w.active_from
-      && meta?.side===w.active_side && (!exactDetection(picture) || exactDetection(picture).side==='U')
-      ? w.active_side : null;
+    const face = w?.face;
+    const trackedSide = ['inspecting','passed'].includes(w?.phase) && !w.recording_paused && face
+      && cameraStream===w.stream && picture?.stream===w.stream && picture?.seq===meta?.seq
+      && Number(picture.arrival)>=face.since && meta?.side===face.side
+      && (!exactDetection(picture) || ['U',face.side].includes(exactDetection(picture).side))
+      ? face.side : null;
     const markerSide = side || trackedSide;
     const timing = window.soarmFieldTiming;
     if (timing) {

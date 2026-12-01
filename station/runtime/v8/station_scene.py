@@ -48,6 +48,18 @@ class BenchScene:
         edges = cv2.Canny(old_roi, 35, 95) > 0
         return stable.sum() > max(150, .38 * min(a.sum(), b.sum())) and (stable & edges).sum() >= 32
 
+    def same_stationary_pose(self, old, image):
+        a, b = self.foreground(old), self.foreground(image)
+        if a is None or b is None:
+            return False
+        old_roi, roi = old[4:236, 3:141], image[4:236, 3:141]
+        union = (a | b).sum()
+        stable = (a & b).astype(bool) & (cv2.absdiff(old_roi, roi).max(axis=2) < 15)
+        # Compare directly to the last independently identified face. Never
+        # chain these matches through motion or the unoccupied background.
+        return (union >= 260 and stable.sum() >= .82*union
+                and (stable & (cv2.Canny(old_roi,35,95)>0)).sum() >= 32)
+
     def follows(self, old, image):
         """Track the arm between adjacent exposures, even while numbered plates are edge-on."""
         if self.continuous(old, image):
@@ -95,8 +107,10 @@ class EntryPose:
 class StationObserver:
     """Only fresh, independent pose origins can establish an incoming workpiece."""
 
-    def __init__(self, store, reference):
+    def __init__(self, store, reference, *, stationary_bridge=False):
         self.store = store
+        self.stationary_bridge = stationary_bridge
+        self.face_witness = None
         self.bench = BenchScene(reference)
         self.stream = self.frame = self.anchor = None
         self.boundary = -1
@@ -186,6 +200,7 @@ class StationObserver:
             if stamp < self.store.since:
                 return
             self.witness = self.candidate = self.last_code = self.unmatched_since = self.hit_side = None
+            self.face_witness = None
             self.entry_pose = None
             self.last_sample = self.last_seen = self.empty_since = None
             self.lost = self.concealed = False
@@ -197,6 +212,7 @@ class StationObserver:
         if switched:
             reconnected = self.stream is not None or self.store.phase in ('identity_hold','return_required','handoff_hold')
             self.stream, self.frame, self.anchor = stream, None, None
+            self.face_witness = None
             self.entry_pose = None
             self.boundary = -1
             self.last_sample = self.last_seen = self.empty_since = None
@@ -214,7 +230,7 @@ class StationObserver:
                        and p['id'].startswith(meta['side']) and (origin := int(p.get('origin_seq', key))) <= frame
                        and origin > self.boundary and origin in origins and 0 <= stamp-origins[origin] <= .45
                        and (not trial_ready or origins[origin] >= self.store.since)]
-        unique = len({p['id'] for p in independent}) >= 2
+        unique = not meta.get('preview_only') and len({p['id'] for p in independent}) >= 2
         anchor = max((int(p.get('origin_seq',key)) for p in independent), default=-1)
         new_anchor = unique and (self.anchor is None or anchor > self.anchor)
         if not new_anchor and self.last_sample is not None and stamp-self.last_sample < .12:
@@ -278,6 +294,12 @@ class StationObserver:
                     self.store.possible_changeover(frame, observed_exit=True)
         if not unique:
             self.entry_pose = None
+            if self.stationary_bridge and linked and not self.lost and self.face_witness:
+                old, confirmed_side = self.face_witness
+                if (meta['side'] in ('U',confirmed_side) and self.bench.same_stationary_pose(old,image)
+                        and self.store.observe_stationary(stream,stamp,confirmed_side)):
+                    self.last_seen = stamp
+                    return False
             self.store.not_visible()
             if not linked or self.last_seen is None or stamp-self.last_seen > .45:
                 self.store.pause_observations()
@@ -312,6 +334,7 @@ class StationObserver:
                                    handoff_piece=handoff[0] if stable_entry else None)
         if saved:
             self.witness = image
+            self.face_witness = (image,side)
             self.witness_piece = self.store.piece_id()
             self.store.save_view(image, stamp)
             self.lost = self.concealed = False

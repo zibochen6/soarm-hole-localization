@@ -38,6 +38,12 @@ def checked_live():
     trial = next(m for m in cfg['Mounts'] if m['Destination']=='/trial')
     if trial['Source']!=str(ROOT/'runtime') or trial['RW'] or state_mount(cfg)!=STATE or cfg['Image']!=IMAGE:
         raise ValueError('Unexpected live mount or image')
+    preview = ROOT/'runtime/continuous_preview.py'
+    if preview.is_file() and not any(
+        m['Destination']=='/work/lowlatency/live.py' and m['Source']==str(preview) and not m['RW']
+        for m in cfg['Mounts']
+    ):
+        raise ValueError('Unexpected inspection preview source')
     return cfg
 
 def launch(action, variant, side):
@@ -77,6 +83,9 @@ def launch(action, variant, side):
             raise ValueError('Unexpected writable source mount')
         path={'/trial':runtime,'/inspection-state':state}.get(dest,m['Source'])
         args+=['-v',f'{path}:{dest}:'+('rw' if dest=='/inspection-state' else 'ro')]
+    preview = runtime/'continuous_preview.py'
+    if preview.is_file():
+        args+=['-v',f'{preview}:/work/lowlatency/live.py:ro']
     for env in source['Config']['Env']:
         key=env.partition('=')[0]
         if key.startswith('SOARM_') or key in ENV:

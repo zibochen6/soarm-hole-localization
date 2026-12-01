@@ -75,6 +75,7 @@ class ContinuousProgress(Progress):
         self.versions = {}
         self.released = self.calibrated = self.configured = False
         self.stream = self.owner = self.side = None
+        self.confirmed_face = None
         self.event_frame = None
         self.epoch = 0
         self.owner_since = self.last_seen = self.last_view = float('-inf')
@@ -227,6 +228,7 @@ class ContinuousProgress(Progress):
         if self.phase != phase:
             if phase not in ('inspecting','passed'):
                 self.review = None
+                self.confirmed_face = None
             self.db.execute('UPDATE cycles SET phase=? WHERE piece=?', (phase,self.state['id']))
             self.db.execute('UPDATE pieces SET revision=revision+1 WHERE id=?', (self.state['id'],))
             self._event(self.state['id'],phase)
@@ -288,6 +290,7 @@ class ContinuousProgress(Progress):
     def interrupt(self, stream):
         with self.lock:
             self.review = None
+            self.confirmed_face = None
             self.pause_observations()
             self.stream = stream
             self.last_classified.clear()
@@ -457,9 +460,29 @@ class ContinuousProgress(Progress):
                 self.owner_since = stamp
             needs_wake = self.owner is None
             self.owner, self.side = self.state['id'], side
+            face = (self.owner,stream,side)
+            if not self.confirmed_face or self.confirmed_face[:3] != face:
+                self.confirmed_face = (*face,stamp)
             if needs_wake:
                 self.review_ready.notify_all()
             return True
+
+    def observe_stationary(self, stream, stamp, side):
+        """Renew the existing pose match without admitting a new arm or face."""
+        with self.lock:
+            if (self.recording_paused.is_set() or self.owner is None or stream != self.stream
+                    or side != self.side or self.phase not in ('inspecting','passed')
+                    or not 0 < stamp-self.last_seen <= .55):
+                return False
+            self.last_seen = stamp
+            return True
+
+    def _confirmed_face(self):
+        face = self.confirmed_face
+        if face and self.state and face[0] == self.state['id'] and face[1] == self.stream:
+            return dict(side=face[2], since=face[3], current=bool(self.owner and
+                        0 <= time.monotonic()-self.last_seen <= .85))
+        return None
 
     def token(self, stream, stamp):
         with self.lock:
@@ -712,7 +735,7 @@ class ContinuousProgress(Progress):
         with self.lock:
             stream, side = meta['stream'], meta['side']
             token = self.token(stream,stamp)
-            if not token or side != self.side or self.phase not in ('inspecting','passed') or meta['keyframe'] is None:
+            if not token or side != self.side or self.phase not in ('inspecting','passed') or meta['keyframe'] is None or meta.get('preview_only'):
                 return
             frame = int(meta['seq'])
             points = {}
@@ -911,7 +934,7 @@ class ContinuousProgress(Progress):
                                       classifier_ready=bool(self.versions), recording_paused=self.recording_paused.is_set(),
                                       released=self.released and not self.binary_pilot,
                                       calibrated=self.calibrated, can_resume=self.can_resume(),
-                                      guidance=self.guidance(), review=self._review_summary(),
+                                      guidance=self.guidance(), review=self._review_summary(), face=self._confirmed_face(),
                                       auto_handoff=bool(self.trial_handoff()),
                                       stream=self.stream, active_side=self.side if self.owner else None,
                                       active_from=self.owner_since if self.owner else None,
@@ -920,9 +943,9 @@ class ContinuousProgress(Progress):
 
 
 class ContinuousCollector(Collector):
-    def __init__(self, store, reference, on_trial_entry=None):
+    def __init__(self, store, reference, on_trial_entry=None, *, stationary_bridge=False):
         super().__init__(store)
-        self.observer = StationObserver(store, reference)
+        self.observer = StationObserver(store, reference, stationary_bridge=stationary_bridge)
         self.on_trial_entry = on_trial_entry
 
     def run(self, stream):
@@ -951,4 +974,5 @@ class ContinuousCollector(Collector):
         if self.observer.observe(meta, jpeg, stamp, origin_times) and self.on_trial_entry:
             self.on_trial_entry(meta, jpeg, stamp, origin_times, generation)
         self.progress.cache_preview(meta, jpeg, stamp, origin_times)
-        super().observe(meta, jpeg, stamp, origin_times, generation)
+        if not meta.get('preview_only'):
+            super().observe(meta, jpeg, stamp, origin_times, generation)

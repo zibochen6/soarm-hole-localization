@@ -141,6 +141,7 @@ def main(progress_type=ContinuousProgress):
     stream = PresenceLive(station_model())
     port = int(os.environ.get('SOARM_PORT', '18786'))
     stream.interactive_only = port == 18848
+    stream.stationary_bridge = True
     stream.last_request = monotonic() + 2
     state_dir = os.environ.get('SOARM_INSPECTION_STATE')
     with ThreadingHTTPServer(('127.0.0.1', port), Handler if state_dir else LocatorHandler) as server:
@@ -172,7 +173,8 @@ def main(progress_type=ContinuousProgress):
             if stream.binary_pilot and selected.is_file():
                 reference = selected
             collector = ContinuousCollector(server.progress, reference,
-                                            on_trial_entry=stream.start_trial_entry if stream.binary_pilot else None)
+                                            on_trial_entry=stream.start_trial_entry if stream.binary_pilot else None,
+                                            stationary_bridge=stream.binary_pilot)
             threading.Thread(target=collector.run, args=(stream,), daemon=True).start()
         for action in (stream.read, stream.quick, stream.refine, stream.render, stream.classify):
             threading.Thread(target=action, daemon=True).start()

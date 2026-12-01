@@ -8,6 +8,10 @@ import subprocess as sp
 import tempfile
 
 PACKAGE=Path(__file__).resolve().parent
+SHARED_RUNTIME = {
+    Path('runtime/station_scene.py'): PACKAGE.parents[1]/'runtime/v8/station_scene.py',
+    Path('runtime/continuous_preview.py'): PACKAGE.parents[1]/'runtime/v7/lowlatency/live.py',
+}
 STATE=Path.home()/'.local/state/soarm-hole-v8'
 PORT = os.environ.get('SOARM_FIELD_PORT', '18847')
 if PORT not in ('18847','18848'):
@@ -24,13 +28,14 @@ BASE_PINS={'v8_live_presence.py':'ac95836a736907e9da907e8fa114304c1f4b560010db12
            'binary-candidate/model.onnx':'6d42329233a98a2df8b04f9ead3ca3fd6e583cbbf19d6d952300e06fc3a01318'}
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def source_files():
-    return [f.relative_to(PACKAGE) for sub in ('runtime','qa') for f in sorted((PACKAGE/sub).iterdir()) if f.is_file()]
+    return [f.relative_to(PACKAGE) for sub in ('runtime','qa') for f in sorted((PACKAGE/sub).iterdir()) if f.is_file()] + list(SHARED_RUNTIME)
+def source(rel):return SHARED_RUNTIME.get(rel,PACKAGE/rel)
 def install():
     prod=json.loads(sp.check_output(['docker','inspect',PROD]))[0]
     mounts={m['Destination']:Path(m['Source']) for m in prod['Mounts']}
     if mounts['/inspection-state']!=STATE/'18781':raise ValueError('Unexpected production state mount')
     if DEST.exists():
-        changes=[str(f) for f in source_files() if not (DEST/f).exists() or digest(DEST/f)!=digest(PACKAGE/f)]
+        changes=[str(f) for f in source_files() if not (DEST/f).exists() or digest(DEST/f)!=digest(source(f))]
         if changes:raise ValueError('已存在的候选文件与交付不同，保留原现场记录：'+', '.join(changes))
     else:
         for name,want in BASE_PINS.items():
@@ -44,7 +49,7 @@ def install():
             for rel in ('station-mode','binary-pilot/trial-config.sha256'):
                 shutil.copy2(mounts['/inspection-state']/rel,field/rel)
             for rel in source_files():
-                shutil.copy2(PACKAGE/rel,tmp/rel)
+                shutil.copy2(source(rel),tmp/rel)
             parser = PACKAGE.parents[1]/'runtime/faces/src/inspection_debug_ui/video.js'
             shutil.copy2(parser,tmp/'runtime/preview-packets.js')
             if PORT == '18848' and (SOURCE/'qa').is_dir():

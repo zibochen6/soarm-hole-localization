@@ -33,6 +33,7 @@ def gray_preview(jpeg):
 class Live:
     def __init__(self, model, camera_source=camera):
         self.model = model
+        self.stationary_bridge = False
         self.camera_source = camera_source
         self.changed = threading.Condition()
         self.stop = threading.Event()
@@ -110,7 +111,7 @@ class Live:
                 with self.changed:
                     if stream_id != self.stream_id: continue
                     side = work.quick.output['side']
-                    if side != self.view:
+                    if side != self.view and not (self.stationary_bridge and side == 'U'):
                         self.reset_scene(); self.view = side
                     refined = self.refined
                     generation = self.generation
@@ -179,14 +180,20 @@ class Live:
             with self.changed:
                 if not self.changed.wait_for(lambda:self.packet and self.packet[0]!=last,timeout=.4): continue
                 last, seq, stamp, jpeg, stream_id = self.packet
-                anchor = next((a for a in reversed(self.anchors) if a.seq <= seq and 0 <= stamp-self.stamps.get(a.seq,a.stamp) <= .45), None)
+                limit = 1.25 if self.stationary_bridge else .45
+                anchor = next((a for a in reversed(self.anchors) if a.seq <= seq
+                               and 0 <= stamp-self.stamps.get(a.seq,a.stamp) <= limit
+                               and (not self.stationary_bridge or a.output['points'])), None)
                 key_stamp = self.stamps.get(anchor.seq) if anchor else None
                 generation = self.generation
             started = time.monotonic(); side = 'U'; points = []; key = None
+            preview_only = bool(anchor and stamp-(key_stamp if key_stamp is not None else anchor.stamp) > .45)
             if anchor:
                 key = anchor.seq
                 try:
-                    points = anchor.output['points'] if key == seq else verified_transfer(anchor.gray, gray_preview(jpeg), anchor.output['points'])
+                    points = (anchor.output['points'] if key == seq else
+                              verified_transfer(anchor.gray, gray_preview(jpeg), anchor.output['points'],
+                                                stationary=preview_only))
                     if points: side=anchor.output['side']
                 except ERRORS: points=[]
             age = round(1000*(stamp-key_stamp),1) if key_stamp is not None else None
@@ -194,6 +201,8 @@ class Live:
                 if self.stream_id != stream_id or self.generation != generation: continue
                 data = dict(seq=str(seq), keyframe=str(key) if key is not None else None, side=side, points=points,
                             stream=stream_id, version=last, width=450, height=800, anchor_age_ms=age)
+                if preview_only:
+                    data['preview_only'] = True
                 origin_stamps = [self.stamps.get(p.get('origin_seq',key)) for p in points]
                 data['oldest_confirmation_ms'] = (round(1000*(stamp-min(origin_stamps)),1)
                       if origin_stamps and all(t is not None for t in origin_stamps) else None)
