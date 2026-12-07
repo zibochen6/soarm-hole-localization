@@ -1,0 +1,63 @@
+{
+  "piece": 3,
+  "revision": 17,
+  "checked": 0,
+  "saved": 52,
+  "missing": [
+    "R01"
+  ],
+  "prior_photos_preserved": true,
+  "R01": null,
+  "R02": {
+    "revision": 1,
+    "photo": 153,
+    "frame": 7300428,
+    "verdict": null,
+    "operator": null
+  },
+  "R06": {
+    "revision": 1,
+    "photo": 154,
+    "frame": 7300428,
+    "verdict": null,
+    "operator": null
+  },
+  "status": {
+    "stream": "30398ffb39d84983b9c5b1589f7653b6",
+    "camera_seq": 7400701,
+    "counts": {
+      "native": 5064,
+      "refined": 57,
+      "shown": 9211,
+      "video": 9227,
+      "requests": 2513
+    },
+    "backend": "pose-fp32.engine",
+    "timings": {
+      "quick_ms": [
+        88.9,
+        105.7
+      ],
+      "refine_ms": [
+        386.2,
+        426.9
+      ],
+      "render_ms": [
+        9.8,
+        14.1
+      ],
+      "input_ms": [
+        7.4,
+        23.0
+      ],
+      "pose_ms": [
+        33.8,
+        39.6
+      ]
+    },
+    "revision": "v8-hard-angle-fp32",
+    "engine_sha256": "0e68ebfabbaea988086962a589aa2afc7e4f762f465cfab8cafb1b7ce2ded4e8",
+    "jaw_recovery": true,
+    "jaw_revision": 3
+  }
+}

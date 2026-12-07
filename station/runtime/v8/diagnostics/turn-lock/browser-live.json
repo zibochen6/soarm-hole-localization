@@ -1,0 +1,42 @@
+{
+  "original": "one",
+  "compare": {
+    "frame": "相机帧 #9598659",
+    "old": "升级前 · 暂停记入，核对工件",
+    "new": "升级后 · 左面可记入当前工件",
+    "pixels": 320
+  },
+  "rtt": 3.5,
+  "modes": {
+    "one": {
+      "elapsed": 12.493700000047683,
+      "frames": 224,
+      "canvas_fps": 17.929036234193642,
+      "rendered_fps": 1.600806806624432,
+      "age_p95_ms": 413.8742120027546,
+      "age_n": 224,
+      "paired_lens_frames": 221,
+      "shown": [
+        "L25"
+      ],
+      "visibility": "visible",
+      "piece": "试运行 · 工件 #1",
+      "total": "25"
+    },
+    "all": {
+      "elapsed": 12.496,
+      "frames": 238,
+      "canvas_fps": 19.0460947503201,
+      "rendered_fps": 1.3604353393085786,
+      "age_p95_ms": 381.32978980541156,
+      "age_n": 238,
+      "paired_lens_frames": 238,
+      "shown": [
+        "L25"
+      ],
+      "visibility": "visible",
+      "piece": "试运行 · 工件 #1",
+      "total": "25"
+    }
+  }
+}

@@ -1,0 +1,553 @@
+{
+  "L-R": {
+    "sampled": {
+      "sampling": "fresh paired camera JPEGs (720x1280), actual frozen ONNX and actual persisted evidence",
+      "frames": 291,
+      "events": [
+        [
+          1,
+          "inspecting"
+        ]
+      ],
+      "after": [
+        {
+          "seq": 9581943,
+          "t": 19.618,
+          "results": {}
+        },
+        {
+          "seq": 9581968,
+          "t": 20.85,
+          "results": {}
+        },
+        {
+          "seq": 9581981,
+          "t": 21.512,
+          "results": {}
+        },
+        {
+          "seq": 9581999,
+          "t": 22.384,
+          "results": {}
+        },
+        {
+          "seq": 9582012,
+          "t": 23.063,
+          "results": {}
+        },
+        {
+          "seq": 9582043,
+          "t": 24.628,
+          "results": {}
+        }
+      ],
+      "minimum_interval_s": 0.65,
+      "first_stable": null,
+      "final_totals": {
+        "L": 21,
+        "R": 0
+      }
+    },
+    "each_independent_anchor": {
+      "sampling": "fresh paired camera JPEGs (720x1280), actual frozen ONNX and actual persisted evidence",
+      "frames": 291,
+      "events": [
+        [
+          1,
+          "inspecting"
+        ]
+      ],
+      "after": [
+        {
+          "seq": 9581943,
+          "t": 19.618,
+          "results": {}
+        },
+        {
+          "seq": 9581945,
+          "t": 19.734,
+          "results": {}
+        },
+        {
+          "seq": 9581950,
+          "t": 19.921,
+          "results": {}
+        },
+        {
+          "seq": 9581968,
+          "t": 20.85,
+          "results": {}
+        },
+        {
+          "seq": 9581981,
+          "t": 21.512,
+          "results": {}
+        },
+        {
+          "seq": 9581986,
+          "t": 21.754,
+          "results": {}
+        },
+        {
+          "seq": 9581991,
+          "t": 22.014,
+          "results": {}
+        },
+        {
+          "seq": 9581992,
+          "t": 22.106,
+          "results": {}
+        },
+        {
+          "seq": 9581999,
+          "t": 22.384,
+          "results": {}
+        },
+        {
+          "seq": 9582004,
+          "t": 22.656,
+          "results": {}
+        },
+        {
+          "seq": 9582007,
+          "t": 22.817,
+          "results": {
+            "R23": "missing",
+            "R04": "installed",
+            "R13": "installed",
+            "R17": "missing"
+          }
+        },
+        {
+          "seq": 9582012,
+          "t": 23.063,
+          "results": {
+            "R09": "installed",
+            "R23": "missing",
+            "R03": "installed",
+            "R04": "installed",
+            "R12": "missing",
+            "R13": "installed",
+            "R15": "installed",
+            "R17": "missing",
+            "R24": "installed",
+            "R07": "installed",
+            "R10": "installed",
+            "R14": "installed",
+            "R16": "installed",
+            "R21": "installed",
+            "R22": "missing"
+          }
+        },
+        {
+          "seq": 9582020,
+          "t": 23.458,
+          "results": {
+            "R08": "installed",
+            "R09": "installed",
+            "R23": "missing",
+            "R03": "installed",
+            "R04": "installed",
+            "R06": "installed",
+            "R12": "missing",
+            "R11": "installed",
+            "R13": "installed",
+            "R15": "installed",
+            "R17": "missing",
+            "R24": "installed",
+            "R07": "installed",
+            "R10": "installed",
+            "R14": "installed",
+            "R16": "installed",
+            "R18": "installed",
+            "R21": "installed",
+            "R22": "missing"
+          }
+        },
+        {
+          "seq": 9582025,
+          "t": 23.698,
+          "results": {
+            "R08": "installed",
+            "R09": "installed",
+            "R23": "missing",
+            "R03": "installed",
+            "R04": "installed",
+            "R06": "installed",
+            "R12": "missing",
+            "R11": "installed",
+            "R13": "installed",
+            "R15": "installed",
+            "R17": "missing",
+            "R24": "installed",
+            "R07": "installed",
+            "R10": "installed",
+            "R14": "installed",
+            "R16": "installed",
+            "R18": "installed",
+            "R21": "installed",
+            "R22": "missing"
+          }
+        },
+        {
+          "seq": 9582043,
+          "t": 24.628,
+          "results": {
+            "R08": "installed",
+            "R09": "installed",
+            "R23": "missing",
+            "R03": "installed",
+            "R04": "installed",
+            "R06": "installed",
+            "R12": "missing",
+            "R11": "installed",
+            "R13": "installed",
+            "R15": "installed",
+            "R17": "missing",
+            "R24": "installed",
+            "R07": "installed",
+            "R10": "installed",
+            "R14": "installed",
+            "R16": "installed",
+            "R18": "installed",
+            "R21": "installed",
+            "R22": "missing"
+          }
+        }
+      ],
+      "minimum_interval_s": 0,
+      "first_stable": {
+        "seq": 9582007,
+        "t": 22.817,
+        "results": {
+          "R23": "missing",
+          "R04": "installed",
+          "R13": "installed",
+          "R17": "missing"
+        }
+      },
+      "final_totals": {
+        "L": 22,
+        "R": 15
+      }
+    }
+  },
+  "R-L": {
+    "sampled": {
+      "sampling": "fresh paired camera JPEGs (720x1280), actual frozen ONNX and actual persisted evidence",
+      "frames": 288,
+      "events": [
+        [
+          1,
+          "inspecting"
+        ]
+      ],
+      "after": [
+        {
+          "seq": 9598655,
+          "t": 19.781,
+          "results": {}
+        },
+        {
+          "seq": 9598709,
+          "t": 22.431,
+          "results": {}
+        },
+        {
+          "seq": 9598723,
+          "t": 23.201,
+          "results": {}
+        },
+        {
+          "seq": 9598738,
+          "t": 23.883,
+          "results": {}
+        },
+        {
+          "seq": 9598752,
+          "t": 24.585,
+          "results": {}
+        }
+      ],
+      "minimum_interval_s": 0.65,
+      "first_stable": null,
+      "final_totals": {
+        "L": 0,
+        "R": 15
+      }
+    },
+    "each_independent_anchor": {
+      "sampling": "fresh paired camera JPEGs (720x1280), actual frozen ONNX and actual persisted evidence",
+      "frames": 288,
+      "events": [
+        [
+          1,
+          "inspecting"
+        ]
+      ],
+      "after": [
+        {
+          "seq": 9598655,
+          "t": 19.781,
+          "results": {}
+        },
+        {
+          "seq": 9598659,
+          "t": 19.938,
+          "results": {}
+        },
+        {
+          "seq": 9598709,
+          "t": 22.431,
+          "results": {}
+        },
+        {
+          "seq": 9598714,
+          "t": 22.687,
+          "results": {}
+        },
+        {
+          "seq": 9598722,
+          "t": 23.079,
+          "results": {}
+        },
+        {
+          "seq": 9598723,
+          "t": 23.201,
+          "results": {}
+        },
+        {
+          "seq": 9598725,
+          "t": 23.23,
+          "results": {
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L19": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed"
+          }
+        },
+        {
+          "seq": 9598736,
+          "t": 23.759,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L19": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed"
+          }
+        },
+        {
+          "seq": 9598738,
+          "t": 23.883,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L19": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed",
+            "L26": "installed"
+          }
+        },
+        {
+          "seq": 9598741,
+          "t": 24.038,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L19": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed",
+            "L26": "installed"
+          }
+        },
+        {
+          "seq": 9598744,
+          "t": 24.169,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L18": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L06": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L17": "installed",
+            "L19": "installed",
+            "L20": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed",
+            "L26": "installed",
+            "L07": "installed",
+            "L10": "installed"
+          }
+        },
+        {
+          "seq": 9598749,
+          "t": 24.432,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L18": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L06": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L17": "installed",
+            "L19": "installed",
+            "L20": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed",
+            "L26": "installed",
+            "L07": "installed",
+            "L10": "installed"
+          }
+        },
+        {
+          "seq": 9598752,
+          "t": 24.585,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L18": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L06": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L17": "installed",
+            "L19": "installed",
+            "L20": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed",
+            "L26": "installed",
+            "L07": "installed",
+            "L10": "installed"
+          }
+        },
+        {
+          "seq": 9598753,
+          "t": 24.675,
+          "results": {
+            "L02": "installed",
+            "L09": "installed",
+            "L11": "installed",
+            "L12": "installed",
+            "L13": "installed",
+            "L18": "installed",
+            "L03": "installed",
+            "L04": "installed",
+            "L05": "installed",
+            "L06": "installed",
+            "L08": "installed",
+            "L14": "installed",
+            "L15": "installed",
+            "L16": "installed",
+            "L17": "installed",
+            "L19": "installed",
+            "L20": "installed",
+            "L22": "installed",
+            "L23": "installed",
+            "L24": "installed",
+            "L26": "installed",
+            "L07": "installed",
+            "L10": "installed"
+          }
+        }
+      ],
+      "minimum_interval_s": 0,
+      "first_stable": {
+        "seq": 9598725,
+        "t": 23.23,
+        "results": {
+          "L09": "installed",
+          "L11": "installed",
+          "L12": "installed",
+          "L13": "installed",
+          "L03": "installed",
+          "L04": "installed",
+          "L05": "installed",
+          "L08": "installed",
+          "L14": "installed",
+          "L15": "installed",
+          "L16": "installed",
+          "L19": "installed",
+          "L22": "installed",
+          "L23": "installed",
+          "L24": "installed"
+        }
+      },
+      "final_totals": {
+        "L": 23,
+        "R": 23
+      }
+    }
+  }
+}

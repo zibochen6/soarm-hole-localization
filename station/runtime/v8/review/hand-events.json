@@ -1,0 +1,82 @@
+[
+  {
+    "session": "20261125-110205-cf691514",
+    "id": "R12",
+    "last_visible": "6807902",
+    "first_hidden": "6807904",
+    "hidden_through": "6807915",
+    "first_hidden_time": 11.46185
+  },
+  {
+    "session": "20261125-110205-cf691514",
+    "id": "R19",
+    "last_visible": "6807900",
+    "first_hidden": "6807902",
+    "hidden_through": "6807915",
+    "first_hidden_time": 11.40994
+  },
+  {
+    "session": "20261125-110205-cf691514",
+    "id": "R25",
+    "last_visible": "6807872",
+    "first_hidden": "6807873",
+    "hidden_through": "6807884",
+    "first_hidden_time": 9.9344
+  },
+  {
+    "session": "20261125-110205-cf691514",
+    "id": "R22",
+    "last_visible": "6807893",
+    "first_hidden": "6807895",
+    "hidden_through": "6807902",
+    "first_hidden_time": 11.0139
+  },
+  {
+    "session": "20261125-110225-4273a0da",
+    "id": "L17",
+    "last_visible": "6808205",
+    "first_hidden": "6808206",
+    "hidden_through": "6808210",
+    "first_hidden_time": 6.37848
+  },
+  {
+    "session": "20261125-110225-4273a0da",
+    "id": "L16",
+    "last_visible": "6808214",
+    "first_hidden": "6808215",
+    "hidden_through": "6808233",
+    "first_hidden_time": 6.87378
+  },
+  {
+    "session": "20261125-110225-4273a0da",
+    "id": "L22",
+    "last_visible": "6808233",
+    "first_hidden": "6808235",
+    "hidden_through": "6808259",
+    "first_hidden_time": 7.82742
+  },
+  {
+    "session": "20261125-110225-4273a0da",
+    "id": "L17",
+    "last_visible": "6808261",
+    "first_hidden": "6808262",
+    "hidden_through": "6808265",
+    "first_hidden_time": 9.1606
+  },
+  {
+    "session": "20261125-110225-4273a0da",
+    "id": "L22",
+    "last_visible": "6808283",
+    "first_hidden": "6808284",
+    "hidden_through": "6808318",
+    "first_hidden_time": 10.3064
+  },
+  {
+    "session": "20261125-110225-4273a0da",
+    "id": "L03",
+    "last_visible": "6808285",
+    "first_hidden": "6808286",
+    "hidden_through": "6808289",
+    "first_hidden_time": 10.37642
+  }
+]

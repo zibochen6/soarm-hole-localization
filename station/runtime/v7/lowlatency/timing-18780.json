@@ -1,0 +1,31 @@
+{
+  "port": 18780,
+  "compositor_unique": 45,
+  "compositor_fps": 1.42,
+  "oldest_per_hole_at_preview_ms": null,
+  "unique": 616,
+  "seconds": 32.652,
+  "fps": 18.83,
+  "display_interval_ms": [
+    32.8,
+    113.7
+  ],
+  "preview_to_browser_ms": [
+    51.9,
+    70.6
+  ],
+  "paired_video": 614,
+  "anchor_to_browser_ms": [
+    986.9,
+    1277.9
+  ],
+  "anchors_timed": 596,
+  "anchor_seq_exact": 596,
+  "with_points": 616,
+  "overlay_after_video_ms": [
+    0.0,
+    0.0
+  ],
+  "clock_error_bound_ms": 1.47,
+  "retired_in_output": 0
+}

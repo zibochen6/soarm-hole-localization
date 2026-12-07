@@ -1,0 +1,29 @@
+{
+  "method": "Dedicated Mac Chrome headless compositor, native requestAnimationFrame and camera sequence, no frame injection",
+  "results": [
+    {
+      "port": 18780,
+      "unique": 560,
+      "seconds": 30.01,
+      "fps": 18.67,
+      "animation_hz": 60,
+      "interval_p95_ms": 116.9,
+      "width": 720,
+      "height": 1280,
+      "first": "5884810",
+      "last": "5885409"
+    },
+    {
+      "port": 18781,
+      "unique": 521,
+      "seconds": 30.02,
+      "fps": 17.38,
+      "animation_hz": 60,
+      "interval_p95_ms": 117.2,
+      "width": 720,
+      "height": 1280,
+      "first": "5885418",
+      "last": "5886016"
+    }
+  ]
+}

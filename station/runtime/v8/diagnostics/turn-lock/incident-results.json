@@ -1,0 +1,73 @@
+{
+  "before": {
+    "L17": {
+      "before": "installed",
+      "after": "unclear",
+      "same_photo": false,
+      "score": 0.986
+    },
+    "L18": {
+      "before": "installed",
+      "after": "unclear",
+      "same_photo": false,
+      "score": 0.9281
+    },
+    "L19": {
+      "before": "installed",
+      "after": "unclear",
+      "same_photo": false,
+      "score": 0.8278
+    },
+    "L21": {
+      "before": "installed",
+      "after": "unclear",
+      "same_photo": false,
+      "score": 0.9662
+    }
+  },
+  "after": {
+    "L17": {
+      "before": "installed",
+      "after": "installed",
+      "same_photo": true,
+      "score": 0.986
+    },
+    "L18": {
+      "before": "installed",
+      "after": "installed",
+      "same_photo": true,
+      "score": 0.9281
+    },
+    "L19": {
+      "before": "installed",
+      "after": "installed",
+      "same_photo": true,
+      "score": 0.8278
+    },
+    "L21": {
+      "before": "installed",
+      "after": "installed",
+      "same_photo": true,
+      "score": 0.9662
+    }
+  },
+  "migration": {
+    "piece": 1,
+    "reopened": [
+      "L01",
+      "L02",
+      "L16",
+      "L17",
+      "L18",
+      "L19",
+      "L20",
+      "L21",
+      "L23",
+      "L25",
+      "L26"
+    ],
+    "photos": 200,
+    "original_photos": 200,
+    "history": 174
+  }
+}

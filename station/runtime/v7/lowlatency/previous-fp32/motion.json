@@ -1,0 +1,1 @@
+{"static": {"左下连杆 L20/L21": {"frames": 720, "v6": 662, "v7": 621}, "右端五孔 R13–R17": {"frames": 66, "v6": 50, "v7": 24}}, "motion": [{"scene": "left", "group": "L_G06", "frames": 28, "v6": 0.694, "v7": 0.18, "time_gaps": 0}, {"scene": "right", "group": "R_G05", "frames": 61, "v6": 0.62, "v7": 0.202, "time_gaps": 0}]}

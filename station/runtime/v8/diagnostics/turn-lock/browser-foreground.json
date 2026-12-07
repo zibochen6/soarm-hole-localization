@@ -1,0 +1,33 @@
+{
+  "source": "foreground Chromium, live Jetson page via local HTTP pass-through",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "rtt_ms": 3.600000023841858,
+  "modes": {
+    "one": {
+      "elapsed": 12.006600000023841,
+      "dom_fps": 18.323255542748417,
+      "frames_at_raf": 207,
+      "at_raf_fps": 17.240517715222374,
+      "raf_hz": 60.05030566509822,
+      "anchor_age_display_p95_ms": 328.1624471426003,
+      "age_samples": 207,
+      "lenses_at_raf": 207,
+      "visible": "visible",
+      "focus": false,
+      "piece": "\u8bd5\u8fd0\u884c \u00b7 \u5de5\u4ef6 #1"
+    },
+    "all": {
+      "elapsed": 12.0145,
+      "dom_fps": 18.893836614091306,
+      "frames_at_raf": 216,
+      "at_raf_fps": 17.978276249531817,
+      "raf_hz": 60.09405301926839,
+      "anchor_age_display_p95_ms": 322.20674712658,
+      "age_samples": 216,
+      "lenses_at_raf": 216,
+      "visible": "visible",
+      "focus": false,
+      "piece": "\u8bd5\u8fd0\u884c \u00b7 \u5de5\u4ef6 #1"
+    }
+  }
+}

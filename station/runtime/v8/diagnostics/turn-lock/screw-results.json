@@ -1,0 +1,367 @@
+{
+  "R17": [
+    {
+      "frame": "9595689",
+      "raw": "missing",
+      "confidence": 0.94606,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9595726",
+      "raw": "missing",
+      "confidence": 0.98072,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9595776",
+      "raw": "missing",
+      "confidence": 0.94564,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9595822",
+      "raw": "missing",
+      "confidence": 0.99164,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9595871",
+      "raw": "missing",
+      "confidence": 0.99335,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9595921",
+      "raw": "missing",
+      "confidence": 0.98848,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9595968",
+      "raw": "missing",
+      "confidence": 0.99709,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596016",
+      "raw": "missing",
+      "confidence": 0.92989,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596064",
+      "raw": "missing",
+      "confidence": 0.80192,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596112",
+      "raw": "missing",
+      "confidence": 0.94685,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596158",
+      "raw": "missing",
+      "confidence": 0.98481,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596205",
+      "raw": "missing",
+      "confidence": 0.97729,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596244",
+      "raw": "missing",
+      "confidence": 0.94946,
+      "vote": "missing",
+      "reason": ""
+    },
+    {
+      "frame": "9596291",
+      "raw": "installed",
+      "confidence": 0.64984,
+      "vote": "unclear",
+      "reason": ""
+    }
+  ],
+  "R26": [
+    {
+      "frame": "9595689",
+      "raw": "missing",
+      "confidence": 0.5752,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9595726",
+      "raw": "missing",
+      "confidence": 0.87787,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9595776",
+      "raw": "missing",
+      "confidence": 0.96845,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9595822",
+      "raw": "missing",
+      "confidence": 0.93636,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9595871",
+      "raw": "installed",
+      "confidence": 0.92384,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9595921",
+      "raw": "installed",
+      "confidence": 0.8025,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9595968",
+      "raw": "missing",
+      "confidence": 0.8708,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596016",
+      "raw": "missing",
+      "confidence": 0.83382,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596064",
+      "raw": "missing",
+      "confidence": 0.89565,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596112",
+      "raw": "missing",
+      "confidence": 0.8323,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596158",
+      "raw": "missing",
+      "confidence": 0.96703,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596205",
+      "raw": "missing",
+      "confidence": 0.90753,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596244",
+      "raw": "missing",
+      "confidence": 0.82816,
+      "vote": "unclear",
+      "reason": "孔口与已装样本相似，请换角度复看"
+    },
+    {
+      "frame": "9596291",
+      "raw": "installed",
+      "confidence": 0.52691,
+      "vote": "unclear",
+      "reason": ""
+    }
+  ],
+  "L20": [
+    {
+      "frame": "9598711",
+      "raw": "installed",
+      "confidence": 0.90434,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9598765",
+      "raw": "installed",
+      "confidence": 0.95382,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9598819",
+      "raw": "installed",
+      "confidence": 0.90704,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9598870",
+      "raw": "installed",
+      "confidence": 0.87342,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9598922",
+      "raw": "installed",
+      "confidence": 0.93686,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9598975",
+      "raw": "installed",
+      "confidence": 0.80285,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599027",
+      "raw": "installed",
+      "confidence": 0.88947,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599080",
+      "raw": "installed",
+      "confidence": 0.94927,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599138",
+      "raw": "installed",
+      "confidence": 0.80094,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599178",
+      "raw": "installed",
+      "confidence": 0.94855,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599242",
+      "raw": "installed",
+      "confidence": 0.84849,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599296",
+      "raw": "installed",
+      "confidence": 0.80889,
+      "vote": "installed",
+      "reason": ""
+    },
+    {
+      "frame": "9599350",
+      "raw": "installed",
+      "confidence": 0.95966,
+      "vote": "installed",
+      "reason": ""
+    }
+  ],
+  "L20_known_empty_calibration": {
+    "frame": "L20",
+    "raw": "missing",
+    "confidence": 0.95288,
+    "vote": "unclear",
+    "reason": "只看见孔壁，请调整角度露出孔底"
+  },
+  "L20_repaired_held_out_native": {
+    "frame": "L20",
+    "raw": "missing",
+    "confidence": 0.83598,
+    "vote": "unclear",
+    "reason": "只看见孔壁，请调整角度露出孔底"
+  },
+  "field_truth": {
+    "R03": {
+      "state": "installed",
+      "reason": "",
+      "votes": [
+        "installed",
+        "installed",
+        "installed",
+        "installed",
+        "installed"
+      ]
+    },
+    "R17": {
+      "state": "missing",
+      "reason": "",
+      "votes": [
+        "missing",
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ]
+    },
+    "R26": {
+      "state": "unclear",
+      "reason": "孔缘或尺寸不清",
+      "votes": [
+        "review",
+        "review",
+        "review",
+        "missing",
+        "missing"
+      ]
+    },
+    "R22": {
+      "state": "unclear",
+      "reason": "孔缘或尺寸不清",
+      "votes": [
+        "review",
+        "review",
+        "review",
+        "missing",
+        "review"
+      ]
+    },
+    "R12": {
+      "state": "installed",
+      "reason": "",
+      "votes": [
+        "installed",
+        "installed",
+        "installed",
+        "installed",
+        "review"
+      ]
+    }
+  },
+  "truth_note": "操作员在本次右翻左后确认 L20 已装。R17、R26 的已知实物状态来自 11 月 26 日的独立右面实拍。"
+}

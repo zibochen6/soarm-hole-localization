@@ -1,0 +1,350 @@
+{
+  "version": {
+    "model": "v8-hard-angle-fp32",
+    "jaw_revision": 3,
+    "sha256": {
+      "candidate_live.py": "2eb55952bd828a2821a3b261a2b330a2aabb6863ca8661288b21bf2ebf1ae004",
+      "jaw_recovery.py": "72ad1970151b441a7d17864197078444338ffd945566829bfbd8d7ceb9a8aba3",
+      "jaw_references/profiles.json": "ca52dff426d7b53eb67080dec9244afaaf5828191d35ef6aa8475bdc96d53125",
+      "jaw_references/right-front.png": "c57c3a32aaf4cd2a684a7ebb926ddf7adcc8b2b9f337d0b33350c546c4be40d1",
+      "jaw_references/right-steep.png": "8f027bec4c87de9fc64ca52046eee8b8869aba5404365708caf898f2ec71c61a",
+      "inspection.js": "643a581917492298e3534cc80954cfcd79ea9a064248db7211428799acb10f30",
+      "inspection.css": "5ed1a8848246773d056ff3a03523e31a1dc7931f8a03b7e0667082c4bce82ae8",
+      "inspection.html": "c16c1e45338db79975d06345eb30d6e8524d2d64bc1056dae4b929e458b4dfd7"
+    },
+    "engine_sha256": "0e68ebfabbaea988086962a589aa2afc7e4f762f465cfab8cafb1b7ce2ded4e8"
+  },
+  "inputs": {
+    "close_reference": "Camera #7301004",
+    "steep_reference": "Camera #7306268",
+    "held_out_close": "Camera area of operator screenshot at camera time 13:29:36. Distinct from both raw reference images. Same workpiece.",
+    "units": "pixels at 450x800"
+  },
+  "report_close": {
+    "before": [],
+    "first": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06"
+    ],
+    "full": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06"
+    ],
+    "manual_centers": {
+      "R01": [
+        312.6,
+        172.5
+      ],
+      "R02": [
+        312.3,
+        253.1
+      ],
+      "R03": [
+        164.4,
+        187.7
+      ],
+      "R04": [
+        201.8,
+        194.6
+      ],
+      "R05": [
+        156.7,
+        224.0
+      ],
+      "R06": [
+        194.2,
+        230.7
+      ]
+    },
+    "center_errors": {
+      "R01": 0.85,
+      "R02": 0.48,
+      "R03": 0.47,
+      "R04": 0.82,
+      "R05": 1.37,
+      "R06": 1.37
+    }
+  },
+  "steep": {
+    "frames": 14,
+    "five_visible": 14,
+    "including_reference": 1,
+    "live_baseline_zero": 14
+  },
+  "synthetic_in_plane": [
+    {
+      "roll": -23,
+      "scale": 0.7,
+      "centers": 6,
+      "max_error_px": 1.03
+    },
+    {
+      "roll": -23,
+      "scale": 0.85,
+      "centers": 6,
+      "max_error_px": 1.47
+    },
+    {
+      "roll": -23,
+      "scale": 1.15,
+      "centers": 6,
+      "max_error_px": 2.49
+    },
+    {
+      "roll": -12,
+      "scale": 0.7,
+      "centers": 6,
+      "max_error_px": 1.57
+    },
+    {
+      "roll": -12,
+      "scale": 0.85,
+      "centers": 6,
+      "max_error_px": 1.51
+    },
+    {
+      "roll": -12,
+      "scale": 1.15,
+      "centers": 6,
+      "max_error_px": 1.78
+    },
+    {
+      "roll": 0,
+      "scale": 0.7,
+      "centers": 6,
+      "max_error_px": 1.02
+    },
+    {
+      "roll": 0,
+      "scale": 0.85,
+      "centers": 6,
+      "max_error_px": 1.51
+    },
+    {
+      "roll": 0,
+      "scale": 1.15,
+      "centers": 6,
+      "max_error_px": 2.38
+    },
+    {
+      "roll": 16,
+      "scale": 0.7,
+      "centers": 6,
+      "max_error_px": 1.12
+    },
+    {
+      "roll": 16,
+      "scale": 0.85,
+      "centers": 6,
+      "max_error_px": 1.43
+    },
+    {
+      "roll": 16,
+      "scale": 1.15,
+      "centers": 6,
+      "max_error_px": 2.24
+    },
+    {
+      "roll": 27,
+      "scale": 0.7,
+      "centers": 6,
+      "max_error_px": 1.25
+    },
+    {
+      "roll": 27,
+      "scale": 0.85,
+      "centers": 6,
+      "max_error_px": 1.52
+    },
+    {
+      "roll": 27,
+      "scale": 1.15,
+      "centers": 6,
+      "max_error_px": 1.69
+    }
+  ],
+  "full_regression": {
+    "previous": {
+      "first": {
+        "tp": 907,
+        "visible": 1017,
+        "wrong_id": 0,
+        "occluded_fp": 2,
+        "out_of_frame_fp": 0,
+        "offset": 11,
+        "p90_px": 2.408250163680739
+      },
+      "refined": {
+        "tp": 933,
+        "visible": 1017,
+        "wrong_id": 4,
+        "occluded_fp": 7,
+        "out_of_frame_fp": 0,
+        "offset": 15,
+        "p90_px": 2.1666083181870026
+      }
+    },
+    "new": {
+      "first": {
+        "tp": 929,
+        "visible": 1017,
+        "wrong_id": 0,
+        "occluded_fp": 2,
+        "out_of_frame_fp": 0,
+        "offset": 11,
+        "p90_px": 2.4309109160149163
+      },
+      "refined": {
+        "tp": 937,
+        "visible": 1017,
+        "wrong_id": 4,
+        "occluded_fp": 7,
+        "out_of_frame_fp": 0,
+        "offset": 15,
+        "p90_px": 2.1721099407001376
+      }
+    }
+  },
+  "operator_replay": {
+    "source": "Independent local copy of workpiece #3; prior photos preserved. Archive captures only fed the isolated replay.",
+    "before_missing": "1",
+    "after_missing": "0",
+    "photo": {
+      "hole": "右面 · 夹爪 R01",
+      "frame": "取景帧 #6756312 · 虚线圈内为目标孔",
+      "photo": 67
+    }
+  },
+  "rollback": {
+    "directory": "~/workspace/soarm-hole-v8-hardcases/diagnostics/checklist-faces/before-jaw-close/",
+    "restore_files": [
+      "candidate_live.py",
+      "jaw_recovery.py",
+      "jaw_references/profiles.json",
+      "inspection.html",
+      "inspection.css",
+      "inspection.js"
+    ],
+    "restart": "soarm-hole-v8-realtime-fp32-18781",
+    "previous_temporal_version": {
+      "jaw_revision": 2,
+      "directory": "~/workspace/soarm-hole-v8-hardcases/diagnostics/checklist-faces/before-bridge/",
+      "restore_files": [
+        "candidate_live.py",
+        "jaw_recovery.py"
+      ]
+    }
+  },
+  "temporal": {
+    "every_1_source_frames": {
+      "frames": 56,
+      "first_seq": 7382405,
+      "last_seq": 7382460,
+      "before_five": 50,
+      "after_five": 55,
+      "before_acquisition": 1,
+      "after_acquisition_five": 55,
+      "after_acquisition_frames": 55
+    },
+    "every_3_source_frames": {
+      "frames": 56,
+      "first_seq": 7382405,
+      "last_seq": 7382460,
+      "before_five": 51,
+      "after_five": 53,
+      "before_acquisition": 3,
+      "after_acquisition_five": 53,
+      "after_acquisition_frames": 53
+    },
+    "raw_frames": "station-motion/",
+    "paired_outputs": "motion-replay.json",
+    "masked_outputs": {
+      "R01": [
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "R02": [
+        "R01",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "R03": [
+        "R01",
+        "R02",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "R04": [
+        "R01",
+        "R02",
+        "R03",
+        "R05",
+        "R06"
+      ],
+      "R05": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R06"
+      ],
+      "R06": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05"
+      ],
+      "all": [],
+      "None": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ]
+    },
+    "controlled_losses": "One earlier independent identification per run. Synthetic masks, anchor expiry and backward frame sequence tested by verify_temporal.py. An optical reconfirmation retains its independent observation ID.",
+    "live_before": {
+      "frames": 40,
+      "first": "7379328",
+      "last": "7379367",
+      "five_visible": 32,
+      "zero": 8
+    },
+    "live_after": {
+      "frames": 80,
+      "first": "7400701",
+      "last": "7400782",
+      "five_visible": 80,
+      "zero": 0
+    },
+    "live_condition": "Two separate time windows on the station, with the same parked jaw. Individual source frame IDs can skip in the live overlay feed."
+  },
+  "station_after": {
+    "piece": 3,
+    "checked": 0,
+    "saved": 52,
+    "missing": [
+      "R01"
+    ],
+    "prior_photos_preserved": true
+  },
+  "browser_live": "browser-station-final.json",
+  "timing_conditions": "browser-timing.json was measured using the local network with jaw revision 2. A full revision 3 latency and real hand-occlusion trial is outstanding."
+}

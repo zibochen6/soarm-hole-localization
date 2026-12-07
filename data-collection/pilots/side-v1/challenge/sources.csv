@@ -1,0 +1,6 @@
+image,source,sha256,face
+legacy-v4-L.jpg,../../../right-inspection/orientation/legacy-v4/L.png,44ac466fc9d379c46bdef7cb5826a431ad55960ff3be17dc71f43e5fddf6374d,L
+legacy-v4-R.jpg,../../../right-inspection/orientation/legacy-v4/R.png,dfff094cf5dd6a9f0ea8b9e4d4231488c8202c031f558b3b516eb0e117124a93,R
+legacy-v4-B.jpg,../../../right-inspection/orientation/legacy-v4/B.png,434cac4cffc95892daa79689cff88283c40d8b130ba22f83bada267161001a4d,U
+legacy-v4-T.jpg,../../../right-inspection/orientation/legacy-v4/T.png,9771b076a5adac2948a3f4c18d7b42ec0419f452e18737ca757e9c93c5319c99,U
+field-R.jpg,../../../right-inspection/orientation/field/R.png,c17bb6cd6091a2b6c51962654439ffe6bac924e70e2767d53cfec79806c39104,R

@@ -1,0 +1,235 @@
+{
+  "acknowledgment": "现场已确认同一工件翻回 L，L20 已装",
+  "piece": 1,
+  "preexisting_phase": "identity_hold",
+  "reference_frame": "9598758.jpg",
+  "comparison_frame": 9612053,
+  "continuous_before_after": true,
+  "same_side_samples": 588,
+  "bridge": {
+    "first": 9610446,
+    "last": 9611364,
+    "samples": 189,
+    "unlinked": 0,
+    "empty": 0,
+    "max_gap_s": 0.301
+  },
+  "before": {
+    "L01": "unclear",
+    "L02": "unclear",
+    "L03": "installed",
+    "L04": "installed",
+    "L05": "installed",
+    "L06": "installed",
+    "L08": "installed",
+    "L09": "installed",
+    "L10": "installed",
+    "L11": "installed",
+    "L12": "installed",
+    "L13": "installed",
+    "L14": "installed",
+    "L15": "installed",
+    "L16": "unclear",
+    "L17": "unclear",
+    "L18": "unclear",
+    "L19": "unclear",
+    "L20": "unclear",
+    "L21": "unclear",
+    "L22": "installed",
+    "L23": "unclear",
+    "L24": "installed",
+    "L25": "unclear",
+    "L26": "unclear",
+    "L07": "installed"
+  },
+  "samples": [
+    {
+      "t": 0.044,
+      "phase": "inspecting",
+      "active": null,
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 0.416,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 0.772,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 1.136,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 1.496,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 1.863,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 2.222,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 2.577,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 2.938,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 3.3,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 3.659,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 125,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 4.025,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 126,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 4.392,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 126,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 4.748,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 126,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 5.108,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 126,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 5.476,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 126,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 5.839,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 127,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 6.2,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 127,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 6.555,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 127,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 6.911,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 127,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 7.278,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 127,
+      "L20": "unclear",
+      "L20_frame": 9576021
+    },
+    {
+      "t": 7.641,
+      "phase": "inspecting",
+      "active": "L",
+      "revision": 128,
+      "L20": "installed",
+      "L20_frame": 9612186
+    }
+  ],
+  "L20": {
+    "model": "b56cb726f0e16f43512f244bd269e34193bb530b2a592b10bb381f0af6193a40",
+    "state": "installed",
+    "stream": "91256eaae70f44bf84259b6e10810c97",
+    "frame": 9612186,
+    "photo": 208,
+    "confidence": 0.9245617389678955,
+    "reason": "",
+    "decision_ms": 3453
+  },
+  "visible_latency_s": 7.641,
+  "after_photo_counts": 26
+}

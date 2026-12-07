@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=螺丝检测系统
+Comment=打开螺丝检测操作界面（服务未运行时会自动启动）
+Exec=/home/seeed/workspace/soarm-screw-inspection/station/start-desktop-18848.sh
+Icon=/usr/share/icons/Yaru/256x256/apps/camera-app.png
+Terminal=false
+StartupNotify=false
+Categories=Office;

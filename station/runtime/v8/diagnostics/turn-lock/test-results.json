@@ -1,0 +1,13 @@
+{
+  "mac": {
+    "tests": 34,
+    "result": "OK",
+    "runner": "unittest discover"
+  },
+  "jetson": {
+    "tests": 34,
+    "result": "OK",
+    "runner": "real station container, temporary test databases",
+    "output": "..................................\n----------------------------------------------------------------------\nRan 34 tests in 11.783s\n\nOK"
+  }
+}

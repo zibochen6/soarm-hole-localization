@@ -23,8 +23,15 @@ start_lan() {
 
 case "${1:-start}" in
   start)
-    python3 "$station/candidates/single-camera-18847/install.py" >/dev/null
-    python3 "$board" live
+    selected_port=18847
+    if [[ -f "/home/seeed/workspace/soarm-52-aug-20261201/rollout/$selected_port/active" ]]; then
+      python3 "/home/seeed/workspace/soarm-52-aug-20261201/rollout/deploy.py" start "$selected_port"
+      export SOARM_EXPECTED_POLICY="ef4e15a91e29d54b4d298a8a3c399418a9c6ae5d2073c1118b19402074c86314"
+    else
+      python3 "$station/candidates/single-camera-18847/install.py" >/dev/null
+      python3 "$board" live
+      export SOARM_EXPECTED_POLICY="8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9"
+    fi
     python3 - <<'PY_READY'
 import json
 import time
@@ -32,7 +39,8 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 start = time.monotonic()
-expected = '8869a299c68f74b45b2feb42174ab84a606622c2fe8bfceb4fa5508acbca54a9'
+import os
+expected = os.environ['SOARM_EXPECTED_POLICY']
 while time.monotonic() - start < 75:
     try:
         with urlopen('http://127.0.0.1:18847/status', timeout=2) as response:

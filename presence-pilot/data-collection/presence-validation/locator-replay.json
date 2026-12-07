@@ -1,0 +1,155 @@
+[
+  {
+    "frame": 14,
+    "hole": "L09",
+    "expected_side": "L",
+    "predicted_side": "L",
+    "center_error": 2.22,
+    "diameter": 32.0,
+    "reason": ""
+  },
+  {
+    "frame": 25,
+    "hole": "L09",
+    "expected_side": "L",
+    "predicted_side": "L",
+    "center_error": 7.37,
+    "diameter": 18.0,
+    "reason": ""
+  },
+  {
+    "frame": 179,
+    "hole": "L09",
+    "expected_side": "L",
+    "predicted_side": "L",
+    "center_error": 1.38,
+    "diameter": 32.0,
+    "reason": ""
+  },
+  {
+    "frame": 209,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 0.52,
+    "diameter": 44.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 209,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": null,
+    "diameter": null,
+    "reason": "请展示该孔和相邻孔"
+  },
+  {
+    "frame": 226,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 0.72,
+    "diameter": 36.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 226,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": null,
+    "diameter": null,
+    "reason": "请展示该孔和相邻孔"
+  },
+  {
+    "frame": 315,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 3.38,
+    "diameter": 46.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 315,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": null,
+    "diameter": null,
+    "reason": "请展示该孔和相邻孔"
+  },
+  {
+    "frame": 320,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 1.11,
+    "diameter": 32.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 320,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 2.51,
+    "diameter": 14.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 340,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 2.08,
+    "diameter": 32.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 340,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": null,
+    "diameter": null,
+    "reason": "请展示该孔和相邻孔"
+  },
+  {
+    "frame": 348,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 1.81,
+    "diameter": 34.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 348,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 761.55,
+    "diameter": 16.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 353,
+    "hole": "R03",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": 1.26,
+    "diameter": 18.0,
+    "reason": "孔号待核对，请保留相邻孔"
+  },
+  {
+    "frame": 353,
+    "hole": "R17",
+    "expected_side": "R",
+    "predicted_side": "R",
+    "center_error": null,
+    "diameter": null,
+    "reason": "请展示该孔和相邻孔"
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "project": "SOARM-A1-mini.3mf",
+  "sha256": "d554f656831e77718a74bdce634f64e872420837812561d55f45d8ad193b018a",
+  "slicer": "Bambu Studio 02.09.02.62",
+  "result": "Success.",
+  "printer": "Bambu Lab A1 mini",
+  "nozzle_mm": [
+    "0.4"
+  ],
+  "material": [
+    "PETG"
+  ],
+  "layer_mm": "0.2",
+  "wall_loops": "3",
+  "infill": "12% gyroid",
+  "support_enabled": "0",
+  "plate_type": "Textured PEI Plate",
+  "slicer_header": [
+    "; BambuStudio 02.09.02.62",
+    "; model printing time: 5h 27m 4s; total estimated time: 5h 33m 18s",
+    "; total layer number: 795",
+    "; total filament length [mm] : 48297.10",
+    "; total filament volume [cm^3] : 116168.13",
+    "; total filament weight [g] : 147.53",
+    "; filament_density: 1.27",
+    "; filament_diameter: 1.75",
+    "; max_z_height: 159.00",
+    "; filament: 1",
+    "; support_material_on_wipe_tower: 0"
+  ],
+  "model_bbox_mm": {
+    "depth": 110.0,
+    "height": 158.98251342773438,
+    "width": 120.0,
+    "x": 30.0,
+    "y": 35.0,
+    "z": -1.3867193615624274e-08
+  },
+  "design_check": "OK 42b9c9ad-ea7c-5954-87f8-f95db280be48: printing fdm: 566346 mm3, 1 body(ies); overhangs under 45 deg 0 mm2; walls min 3.0513, p05 4.6353, median 53.6226 mm; support ~0 mm3"
+}

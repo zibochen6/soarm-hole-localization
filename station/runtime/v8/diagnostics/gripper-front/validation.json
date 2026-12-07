@@ -1,0 +1,217 @@
+{
+  "date": "2026-11-25",
+  "site": "18781",
+  "engine_sha256": "0e68ebfabbaea988086962a589aa2afc7e4f762f465cfab8cafb1b7ce2ded4e8",
+  "deployed_sha256": {
+    "jaw_recovery.py": "615fff28ebc550912673aa8a523975a72e281f1a6d9cb0caee4883434971bbbd",
+    "candidate_live.py": "405a9a1d8cfbee353f5e2c23ce8ddc83c53a96770adff2d448026941c103e30c",
+    "jaw_references/left-upright.png": "3b62d58423fd31c91f046e6c164952177a08791732405c2bd8ae87d1ddadcd6b",
+    "jaw_references/profiles.json": "e7fdaef250633ad268f04bf67504f5e2bb15dce713f35b309e74116bc30940e6",
+    "jaw_references/right-tilted.png": "7a4f4b87dd8693d1563e7fb0088018a0aaa6b6c6ebbf7bf3e099ebb05b038a67"
+  },
+  "references": "灰度夹爪参考裁自两张用户截图。评估使用分别保存的相机原帧和重新摆位的左面。每组停稳的连续帧共用根据独立原生静帧复核的孔心；尚无独立工件盲测。",
+  "measured": {
+    "upright": {
+      "jpeg_frames": [
+        "upright-7251143.jpg",
+        "upright-7251151.jpg",
+        "upright-7251158.jpg",
+        "upright-7251165.jpg",
+        "upright-7251173.jpg",
+        "upright-7251179.jpg",
+        "upright-7251186.jpg",
+        "upright-7251194.jpg"
+      ],
+      "annotated_visible_centers_450x800": {
+        "L01": [
+          242,
+          156
+        ],
+        "L02": [
+          241,
+          199
+        ],
+        "L03": [
+          293,
+          172.5
+        ],
+        "L04": [
+          315.5,
+          170
+        ],
+        "L05": [
+          297,
+          193
+        ],
+        "L06": [
+          319.5,
+          191
+        ],
+        "L26": [
+          306,
+          182
+        ]
+      },
+      "baseline_keys_per_frame": 0,
+      "visible_holes": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26"
+      ],
+      "same_id_within_5px": 56,
+      "visible_instances": 56,
+      "maximum_error_px": 1.03,
+      "p90_error_px": 0.89,
+      "screenshot_baseline_boxes": {
+        "L_G02": 0.833,
+        "L_G01": 0.343
+      }
+    },
+    "tilted": {
+      "jpeg_frames": [
+        "camera-7245235.jpg",
+        "camera-7245239.jpg",
+        "camera-7245243.jpg",
+        "camera-7245246.jpg",
+        "camera-7245249.jpg",
+        "camera-7245253.jpg",
+        "camera-7245256.jpg",
+        "camera-7245259.jpg"
+      ],
+      "annotated_visible_centers_450x800": {
+        "R02": [
+          252,
+          135
+        ],
+        "R03": [
+          166.5,
+          116
+        ],
+        "R04": [
+          188.5,
+          117
+        ],
+        "R05": [
+          162.5,
+          130
+        ],
+        "R06": [
+          184,
+          131
+        ]
+      },
+      "baseline_keys_per_frame": 0,
+      "visible_holes": [
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "same_id_within_5px": 40,
+      "visible_instances": 40,
+      "maximum_error_px": 0.82,
+      "p90_error_px": 0.59,
+      "screenshot_baseline_boxes": {
+        "R_G01": 0.425,
+        "R_G02": 0.269
+      }
+    }
+  },
+  "right_upper_R01": "极斜视，固定指上沿只有局部孔缘。当前参考不包含 R01。",
+  "jetson_continuous_replays": {
+    "LRL": 24,
+    "RLR": 24
+  },
+  "operator_browser_replay": {
+    "LR": [
+      {
+        "live_holes": 7,
+        "pending": 7,
+        "checked": 0,
+        "R01_unseen": true
+      },
+      {
+        "live_holes": 5,
+        "pending": 12,
+        "checked": 0,
+        "R01_unseen": true
+      },
+      {
+        "live_holes": 7,
+        "pending": 12,
+        "checked": 0,
+        "R01_unseen": true
+      }
+    ],
+    "RL": [
+      {
+        "live_holes": 5,
+        "pending": 5,
+        "checked": 0,
+        "R01_unseen": true
+      },
+      {
+        "live_holes": 7,
+        "pending": 12,
+        "checked": 0,
+        "R01_unseen": true
+      },
+      {
+        "live_holes": 5,
+        "pending": 12,
+        "checked": 0,
+        "R01_unseen": true
+      }
+    ]
+  },
+  "fallback_negative_replay": {
+    "regression": {
+      "frames": 51,
+      "forced_jaw_matches": []
+    },
+    "previous_angles": {
+      "frames": 370,
+      "forced_jaw_matches": []
+    }
+  },
+  "covered_holes_tested_individually": [
+    "L01",
+    "L02",
+    "L03",
+    "L04",
+    "L05",
+    "L06",
+    "L26",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06"
+  ],
+  "unit_tests": {
+    "mac": 9,
+    "jetson": 9
+  },
+  "before_after_station": {
+    "piece_id": 2,
+    "existing_records_preserved": 49,
+    "pending": 49,
+    "checked": 0,
+    "missing": [
+      "L06",
+      "R01",
+      "R02",
+      "R04"
+    ]
+  },
+  "rollback": {
+    "station_copy": "~/workspace/soarm-hole-v8-hardcases/diagnostics/gripper-front/rollback/candidate_live.py",
+    "restore_entrypoint": "~/workspace/soarm-hole-v8-hardcases/candidate_live.py",
+    "container": "soarm-hole-v8-realtime-fp32-18781"
+  }
+}

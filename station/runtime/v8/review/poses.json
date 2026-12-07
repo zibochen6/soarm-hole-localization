@@ -1,0 +1,103 @@
+[
+  {
+    "case": 1,
+    "screenshot_seq": "6750836",
+    "side": "L",
+    "clips": [
+      "7af48f8bd647"
+    ],
+    "frames": 34,
+    "match": "same_pose"
+  },
+  {
+    "case": 2,
+    "screenshot_seq": "6752218",
+    "side": "L",
+    "clips": [
+      "81ae78cb82c0"
+    ],
+    "frames": 34,
+    "match": "same_pose"
+  },
+  {
+    "case": 3,
+    "screenshot_seq": "6753969",
+    "side": "L",
+    "clips": [
+      "5be02bc3e3f7"
+    ],
+    "frames": 34,
+    "match": "same_pose"
+  },
+  {
+    "case": 4,
+    "screenshot_seq": "6755237",
+    "side": "L",
+    "clips": [
+      "78856c49e17d",
+      "f47561db53c4"
+    ],
+    "frames": 68,
+    "match": "same_pose"
+  },
+  {
+    "case": 5,
+    "screenshot_seq": "6755967",
+    "side": "R",
+    "clips": [
+      "2b48f11e60b6"
+    ],
+    "frames": 33,
+    "match": "same_pose"
+  },
+  {
+    "case": 6,
+    "screenshot_seq": "6756994",
+    "side": "R",
+    "clips": [
+      "a1dc92efc22b"
+    ],
+    "frames": 34,
+    "match": "same_pose"
+  },
+  {
+    "case": 7,
+    "screenshot_seq": "6758118",
+    "side": "R",
+    "clips": [
+      "b3e2713b26cd"
+    ],
+    "frames": 32,
+    "match": "same_pose"
+  },
+  {
+    "case": 8,
+    "screenshot_seq": "6758950",
+    "side": "R",
+    "clips": [
+      "7b6f0b90df63"
+    ],
+    "frames": 34,
+    "match": "same_pose"
+  },
+  {
+    "case": 9,
+    "screenshot_seq": "6759943",
+    "side": "R",
+    "clips": [
+      "3f92ec3c3174"
+    ],
+    "frames": 34,
+    "match": "same_pose"
+  },
+  {
+    "case": 10,
+    "screenshot_seq": "6760673",
+    "side": "R",
+    "clips": [
+      "4fc428514f92"
+    ],
+    "frames": 33,
+    "match": "same_pose"
+  }
+]

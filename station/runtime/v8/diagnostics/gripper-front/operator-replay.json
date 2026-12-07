@@ -1,0 +1,162 @@
+{
+  "LR": [
+    {
+      "frame": "模型 v8-offline-replay · 相机帧 #7251194",
+      "current": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26"
+      ],
+      "pending": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26"
+      ],
+      "checked": "0",
+      "unseen": "46",
+      "remainingR01": true
+    },
+    {
+      "frame": "模型 v8-offline-replay · 相机帧 #7245259",
+      "current": [
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "pending": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "checked": "0",
+      "unseen": "41",
+      "remainingR01": true
+    },
+    {
+      "frame": "模型 v8-offline-replay · 相机帧 #7251143",
+      "current": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26"
+      ],
+      "pending": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "checked": "0",
+      "unseen": "41",
+      "remainingR01": true
+    }
+  ],
+  "RL": [
+    {
+      "frame": "模型 v8-offline-replay · 相机帧 #7245256",
+      "current": [
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "pending": [
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "checked": "0",
+      "unseen": "48",
+      "remainingR01": true
+    },
+    {
+      "frame": "模型 v8-offline-replay · 相机帧 #7251173",
+      "current": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26"
+      ],
+      "pending": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "checked": "0",
+      "unseen": "41",
+      "remainingR01": true
+    },
+    {
+      "frame": "模型 v8-offline-replay · 相机帧 #7245235",
+      "current": [
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "pending": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L26",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "checked": "0",
+      "unseen": "41",
+      "remainingR01": true
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "single": {
+    "hole": "R17",
+    "exactCentre": true,
+    "paired": true,
+    "line": true,
+    "size": 104
+  },
+  "all": {
+    "ids": [
+      "R17",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R20",
+      "R26"
+    ],
+    "railX": 817.5078125,
+    "camRight": 809.5078125
+  },
+  "persisted": "true",
+  "narrow": {
+    "width": 375,
+    "railTop": 739.5,
+    "camBottom": 731.5
+  },
+  "out": {
+    "ids": [],
+    "piece": "试运行 · 工件 #4"
+  },
+  "flip": {
+    "ids": [
+      "L17",
+      "L20",
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L05",
+      "L06",
+      "L26"
+    ],
+    "piece": "试运行 · 工件 #4"
+  },
+  "hold": {
+    "ids": [],
+    "piece": "试运行 · 工件 #4"
+  },
+  "piece": {
+    "ids": [
+      "R17",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R20",
+      "R26"
+    ],
+    "piece": "试运行 · 工件 #5"
+  },
+  "paused": 0
+}

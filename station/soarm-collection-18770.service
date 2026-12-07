@@ -1,0 +1,16 @@
+[Unit]
+Description=SOARM shared camera preview and collection
+Wants=soarm-faces-preview-18769.service
+After=soarm-faces-preview-18769.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/workspace/soarm-screw-inspection/data-collection
+Environment=SOARM_CAMERA_ENV_FILE=%h/.config/soarm/camera.env
+ExecStartPre=/usr/bin/curl --fail --silent --show-error --output /dev/null --max-time 2 --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:18769/api/collection-frame?info=1
+ExecStart=%h/workspace/soarm-screw-inspection/data-collection/start-collection.sh --no-browser
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=default.target

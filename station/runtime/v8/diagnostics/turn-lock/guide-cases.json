@@ -1,0 +1,10 @@
+{
+  "opposite": {
+    "hint": "请翻到右面，复检 R17",
+    "old_bubbles": 0
+  },
+  "arrived": {
+    "hint": "右面已入镜，正在检查孔位",
+    "old_bubbles": 0
+  }
+}

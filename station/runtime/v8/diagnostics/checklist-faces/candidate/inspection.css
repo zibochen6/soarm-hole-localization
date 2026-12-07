@@ -1,0 +1,31 @@
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#10191b;color:#edf5f2}
+*{box-sizing:border-box}body{margin:0}main{max-width:980px;margin:auto;padding:14px 18px 24px}
+header,.row,nav,.view-meta,.legend,.face-heading,.judgments,.more-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:12px}h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(18px,3vw,24px)}h2{font-size:21px}h3{font-size:16px}
+button,select,input{font:inherit;color:#d7e8e6;background:#1b2c2f;border:1px solid #466367;border-radius:6px;padding:6px 10px}
+button,select,summary{cursor:pointer}button:hover,button.active{border-color:#8ad5cf}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #f4d782;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}a{color:#a5d9d4}small,p,figcaption{color:#adbfbd}
+.station{display:grid;grid-template-columns:minmax(230px,1fr) minmax(355px,1.05fr);gap:18px;align-items:start}
+.camera{position:relative;width:min(100%,calc(45svh - 25px));aspect-ratio:9/16;margin:auto;background:#192629;border-radius:9px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}#marks{position:absolute;inset:0;pointer-events:none}.view-meta{margin:8px 0 4px;font-size:14px}.view-meta b{color:#8cdcd4}.live details{font-size:13px;color:#adbfbd}
+#ids{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}#ids button{font:12px ui-monospace,monospace}
+.sheet,dialog{padding:17px;background:#152123;border:1px solid #355054;border-radius:10px}
+#piece-name{font-size:13px}#work-action{white-space:nowrap}#work-action.start{background:#a6e8d8;color:#13342c;border-color:#a6e8d8;font-weight:650}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid #34484a;margin:13px 0}
+.totals div{display:flex;flex-direction:column;padding:7px 0 9px}.totals b{font:650 29px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}.totals span,.face-heading small,.filter label{color:#b8c8c6;font-size:13px}
+.filter select{font-size:13px;padding:4px 8px}.face{margin:12px 0}.face-heading{margin-bottom:4px}.group{display:grid;grid-template-columns:32px 1fr;align-items:start;column-gap:7px;margin-top:6px}
+.group-name{font-size:12px;color:#9fbbb7;line-height:26px}.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(45px,1fr));gap:4px}
+.chip{font:600 12px/1.4 ui-monospace,monospace;padding:4px 1px;white-space:nowrap;min-height:27px;text-align:center}
+.chip.unseen{color:#aebfbd;background:#182527;border-color:#425255}.chip.seen{color:#f5d597;background:#3a3021;border-color:#866a32}
+.chip.installed{color:#a4e8bb;background:#1b382b;border-color:#548363}.chip.empty{color:#ffc1b9;background:#402827;border-color:#a76560}
+.chip.in-frame,.live-key{box-shadow:inset 0 0 0 1.5px #86dfd4}.live-key{padding:1px 6px;border-radius:4px;color:#b6eee5}.view-count{margin-inline-start:8px;font-size:12px;font-weight:550;color:#94e4da}
+.sheet #guide{margin:0 0 12px;color:#d4e7e4}
+.face-empty{font-size:13px;color:#aabebc}.legend{justify-content:flex-start;gap:5px 12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #34484a;font-size:12px}
+.legend .seen{color:#f5d597}.legend .installed{color:#a4e8bb}.legend .empty{color:#ffc1b9}#guide,#review-guide{font-size:13px;margin-top:8px}
+#work-error,#review-error{color:#ffb9ac;margin:8px 0}dialog{max-width:min(370px,94vw);width:350px;color:#eff6f3;box-shadow:0 10px 40px #0007}
+dialog::backdrop{background:#061012bb}#review-status,#finish-text{margin:9px 0}#judge{margin-top:14px}#judge label{display:flex;align-items:center;gap:10px;color:#b7ccc9}
+#operator{width:0;flex:1}.judgments,.more-actions{margin-top:10px;justify-content:flex-start;flex-wrap:wrap}.judgments button{font-weight:600}.more-actions button{font-size:13px}
+.crop{position:relative;width:164px;height:164px;margin:10px auto 4px;background:#10191b}.crop img{width:100%;height:100%;object-fit:contain}
+.crop i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30%;height:30%;border:1px dashed #a1f8ed;border-radius:50%;pointer-events:none}
+figcaption{text-align:center;font-size:12px}#finish-text{color:#daebe6}[hidden]{display:none!important}
+@media(max-width:680px){main{padding:10px}.station{grid-template-columns:1fr}.camera{width:min(100%,38svh)}.sheet{padding:13px}nav{font-size:13px}.chips{grid-template-columns:repeat(auto-fit,minmax(42px,1fr))}}

@@ -1,0 +1,21 @@
+{
+  "kind": "offline replay of different photographed poses",
+  "source_sequence": [
+    209,
+    226,
+    315,
+    320,
+    348
+  ],
+  "native_frames": 5,
+  "physical_truth": {
+    "R17": "missing"
+  },
+  "quality": {
+    "R17": {
+      "请展示该孔和相邻孔": 3,
+      "孔号待核对，请保留相邻孔": 2
+    }
+  },
+  "automatic": []
+}

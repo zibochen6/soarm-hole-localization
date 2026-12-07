@@ -1,0 +1,230 @@
+{
+  "eligible": false,
+  "gates": {
+    "regression": false,
+    "angles": false,
+    "directions": false,
+    "independent_sessions": false,
+    "static": false,
+    "motion": false
+  },
+  "regression": {
+    "common": true,
+    "wrong": false,
+    "occluded": false,
+    "out": true,
+    "L25": true
+  },
+  "axes": {
+    "L_yaw": false,
+    "L_pitch": false,
+    "R_yaw": false,
+    "R_pitch": false
+  },
+  "angles": [
+    {
+      "side": "L",
+      "band": "0–10",
+      "frames": 0,
+      "tp": 0,
+      "visible": 0,
+      "predicted": 0,
+      "recall": null,
+      "precision": null,
+      "new": {
+        "frames": 0,
+        "tp": 0,
+        "visible": 0,
+        "predicted": 0,
+        "recall": null,
+        "precision": null
+      }
+    },
+    {
+      "side": "L",
+      "band": "10–20",
+      "frames": 0,
+      "tp": 0,
+      "visible": 0,
+      "predicted": 0,
+      "recall": null,
+      "precision": null,
+      "new": {
+        "frames": 0,
+        "tp": 0,
+        "visible": 0,
+        "predicted": 0,
+        "recall": null,
+        "precision": null
+      }
+    },
+    {
+      "side": "L",
+      "band": "20–30",
+      "frames": 0,
+      "tp": 0,
+      "visible": 0,
+      "predicted": 0,
+      "recall": null,
+      "precision": null,
+      "new": {
+        "frames": 0,
+        "tp": 0,
+        "visible": 0,
+        "predicted": 0,
+        "recall": null,
+        "precision": null
+      }
+    },
+    {
+      "side": "R",
+      "band": "0–10",
+      "frames": 0,
+      "tp": 0,
+      "visible": 0,
+      "predicted": 0,
+      "recall": null,
+      "precision": null,
+      "new": {
+        "frames": 0,
+        "tp": 0,
+        "visible": 0,
+        "predicted": 0,
+        "recall": null,
+        "precision": null
+      }
+    },
+    {
+      "side": "R",
+      "band": "10–20",
+      "frames": 0,
+      "tp": 0,
+      "visible": 0,
+      "predicted": 0,
+      "recall": null,
+      "precision": null,
+      "new": {
+        "frames": 0,
+        "tp": 0,
+        "visible": 0,
+        "predicted": 0,
+        "recall": null,
+        "precision": null
+      }
+    },
+    {
+      "side": "R",
+      "band": "20–30",
+      "frames": 0,
+      "tp": 0,
+      "visible": 0,
+      "predicted": 0,
+      "recall": null,
+      "precision": null,
+      "new": {
+        "frames": 0,
+        "tp": 0,
+        "visible": 0,
+        "predicted": 0,
+        "recall": null,
+        "precision": null
+      }
+    }
+  ],
+  "official": {
+    "static": {
+      "左下连杆 L20/L21": {
+        "frames": 0,
+        "v6": 0,
+        "v7": 0
+      },
+      "右端五孔 R13–R17": {
+        "frames": 0,
+        "v6": 0,
+        "v7": 0
+      }
+    },
+    "motion": []
+  },
+  "diagnostic": {
+    "static": {
+      "左下连杆 L20/L21": {
+        "frames": 720,
+        "v6": 619,
+        "v7": 720
+      },
+      "右端五孔 R13–R17": {
+        "frames": 66,
+        "v6": 0,
+        "v7": 66
+      }
+    },
+    "motion": [
+      {
+        "scene": "left",
+        "group": "L_G06",
+        "frames": 28,
+        "v6": 0.0,
+        "v7": 0.0,
+        "time_gaps": 0
+      },
+      {
+        "scene": "right",
+        "group": "R_G05",
+        "frames": 61,
+        "v6": 0.308,
+        "v7": 0.308,
+        "time_gaps": 0
+      }
+    ]
+  },
+  "role_sessions": {
+    "train": [],
+    "val": [],
+    "blind": [],
+    "unmeasured": [
+      "20261124-145558-6b1d9849",
+      "20261124-151655-f0e1c804",
+      "20261124-154624-c29a7450"
+    ]
+  },
+  "measured_sessions_used": {
+    "train": [],
+    "val": []
+  },
+  "replay_counts": {
+    "static": 360,
+    "stance": 360,
+    "left": 170,
+    "right": 113,
+    "12ac3cff7771": 34,
+    "8f88823d850b": 32
+  },
+  "note": "已标定且全孔复核的独立盲测共 0 帧。按水平角和俯仰角绝对值较大者分档。停稳组要求全部孔同帧同号命中，慢转只在同板至少两孔可见时计时。",
+  "latency": {
+    "v6": {
+      "unique": 507,
+      "updates_p50_ms": 48.2,
+      "updates_p95_ms": 118.2,
+      "anchor_lag_p50_ms": 726.8,
+      "anchor_lag_p95_ms": 947.8,
+      "matched": 507,
+      "requests": 507
+    },
+    "v7": {
+      "unique": 508,
+      "updates_p50_ms": 51.6,
+      "updates_p95_ms": 114.9,
+      "anchor_lag_p50_ms": 917.4,
+      "anchor_lag_p95_ms": 1226.1,
+      "matched": 508,
+      "requests": 508
+    },
+    "interval_s": 30,
+    "errors": {},
+    "startup_errors": {
+      "v7_URLError": 42
+    },
+    "reference_frames": 609
+  }
+}

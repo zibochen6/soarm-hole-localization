@@ -1,0 +1,30 @@
+{
+  "method": "median shared-hole displacement <=1.5px in 450x800 across three native exposures; at least eight common holes",
+  "native_stable_onset": "9598709",
+  "side_ready_frame": 9598659,
+  "hole": "L20",
+  "scope": "offline timing of archived native classifier votes; on-screen acknowledgment measured separately",
+  "seconds_to_four_votes": 3.704,
+  "receipts": [
+    {
+      "seq": "9598709",
+      "vote": "installed",
+      "elapsed": 0.0
+    },
+    {
+      "seq": "9598730",
+      "vote": "installed",
+      "elapsed": 1.057
+    },
+    {
+      "seq": "9598763",
+      "vote": "installed",
+      "elapsed": 2.69
+    },
+    {
+      "seq": "9598783",
+      "vote": "installed",
+      "elapsed": 3.704
+    }
+  ]
+}

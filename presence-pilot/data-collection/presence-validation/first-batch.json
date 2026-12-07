@@ -1,0 +1,30 @@
+{
+  "session": "20261123-144541-f5bc8514",
+  "annotation_version": "soarm-hole-v4",
+  "annotation_sha256": "de01ac290cba15ce48f171ab71dcf93c6725465da73ad0ab7d7306dd4c8c562c",
+  "points": 7611,
+  "native_crops": 7606,
+  "estimated": 2,
+  "human_readings": 0,
+  "pending": 7604,
+  "frames": 400,
+  "physical_states": {
+    "installed": 7381,
+    "missing": 155,
+    "unknown": 75
+  },
+  "pilot_and_provisional": {
+    "L09": 165,
+    "L25": 75,
+    "R03": 165,
+    "R17": 155
+  },
+  "export_use": {
+    "no_class": 7609,
+    "blocked": 2
+  },
+  "archive_sha256": "cdc681ac8a4e9ca2e3ec7f33e466614659b3be1bc9581a38d102a42755c1e70f",
+  "decoded_crops": 7606,
+  "minimum_native_side": 19,
+  "maximum_native_side": 105
+}

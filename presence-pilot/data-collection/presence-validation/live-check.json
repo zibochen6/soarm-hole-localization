@@ -1,0 +1,13 @@
+{
+  "frames": 14,
+  "distinct_raw_frames": 14,
+  "span_seconds": 5.081,
+  "median_arrival_interval_seconds": 0.391,
+  "native_width": 1440,
+  "native_height": 2560,
+  "native_seq": 4341106,
+  "profile": "c29fd47b74a297f2f0c4857d40c3dd9504c0e8315369cb6f918a190f2587f387",
+  "automatic": [],
+  "work": null,
+  "initial_waits": []
+}

@@ -9,6 +9,9 @@ flock -x 8
 port=${SOARM_PORT:-18781}
 name=${SOARM_CONTAINER:-soarm-hole-v8-realtime-fp32-$port}
 state=${SOARM_STATE_DIR:-$HOME/.local/state/soarm-hole-v8/$port}
+if [[ "$port" == 18781 && "$name" == soarm-hole-v8-realtime-fp32-18781 && "$state" == "$HOME/.local/state/soarm-hole-v8/18781" && -f "/home/seeed/workspace/soarm-52-aug-20261201/rollout/18781/active" ]]; then
+  exec python3 "/home/seeed/workspace/soarm-52-aug-20261201/rollout/deploy.py" start 18781
+fi
 v8=$station/runtime/v8
 v7=$station/runtime/v7
 v6=$station/runtime/v6

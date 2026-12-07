@@ -1,0 +1,10 @@
+{
+  "regression": {
+    "frames": 51,
+    "forced_jaw_matches": []
+  },
+  "previous_angles": {
+    "frames": 370,
+    "forced_jaw_matches": []
+  }
+}

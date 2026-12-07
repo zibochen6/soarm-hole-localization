@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOARM · 双面孔位检查</title><link rel="stylesheet" href="/inspection.css">
+<script src="/preview.js" defer></script><script src="/inspection.js" defer></script></head>
+<body><main>
+<header><h1>SOARM · 双面孔位检查</h1><nav><a href="/compare">同帧对照</a><button id="toggle">暂停</button></nav></header>
+<div class="station">
+  <section class="live" aria-label="实时定位">
+    <div class="camera"><canvas id="cam" width="450" height="800" aria-label="相机画面"></canvas><canvas id="marks" width="450" height="800" aria-label="当前帧孔位"></canvas></div>
+    <div class="view-meta"><b id="side">正在连接工位相机</b><span id="count">等待画面</span></div>
+    <details><summary>本帧孔号</summary><div id="ids"></div><p id="hint"></p><small id="seq"></small></details>
+  </section>
+  <section class="sheet" aria-labelledby="sheet-title">
+    <div class="row"><div><h2 id="sheet-title">本台检查清单</h2><p id="piece-name">正在读取工位记录</p></div><button id="work-action" disabled>开始本台</button></div>
+    <p id="work-error" role="status" hidden></p>
+    <div class="totals">
+      <div><b id="done-total">—</b><span>已检查</span></div><div><b id="seen-total">—</b><span>已扫待核</span></div><div><b id="unseen-total">—</b><span>未扫到</span></div>
+    </div>
+    <div class="row filter"><label for="filter">显示孔位</label><select id="filter"><option value="all">全部孔位</option><option value="open">未检查</option><option value="unseen">未扫到</option><option value="seen">已扫待核</option><option value="done">已检查</option></select></div>
+    <div id="faces"></div>
+    <div class="legend"><span class="unseen">○ 未扫到</span><span class="seen">● 已扫待核</span><span class="installed">✓ 有螺丝</span><span class="empty">− 空孔</span></div>
+    <p id="guide">可从任意一面开始。</p>
+  </section>
+</div>
+</main>
+<dialog id="review"><div class="row"><h2 id="review-title"></h2><button id="close-review" aria-label="关闭孔位详情">关闭</button></div>
+<p id="review-status"></p><figure id="evidence" hidden><div class="crop"><img id="photo" alt="该孔位的同帧局部照片"><i></i></div><figcaption id="photo-frame"></figcaption></figure>
+<p id="review-guide"></p><div id="judge" hidden><label>检查人<input id="operator" maxlength="64" autocomplete="off" placeholder="工号或姓名"></label>
+<div class="judgments"><button data-action="installed">确认有螺丝</button><button data-action="empty">确认为空孔</button></div><div class="more-actions"><button data-action="retake">重新取景</button><button data-action="pending">撤回判定</button></div></div>
+<p id="review-error" role="alert" hidden></p></dialog>
+<dialog id="finish"><h2>结束本台记录？</h2><p id="finish-text"></p><div class="judgments"><button id="cancel-finish">继续检查</button><button id="confirm-finish">结束记录</button></div></dialog>
+</body></html>
